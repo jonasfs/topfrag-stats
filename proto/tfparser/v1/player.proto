@@ -540,6 +540,12 @@ message Fundamentals {
   // In the rounds with trade data: deaths with teammates alive but none near enough the killer to
   // trade (roundstats' UntradeableDeaths).
   int32 untradeable_deaths = 30;
+  // Times from the end of the freeze time, before the round was decided: the player's first enemy
+  // kill of each round with one, and their deaths. The rounds and the times added up. Unset for tiers.
+  int32 first_kill_rounds = 32;
+  int64 first_kill_ms = 33;
+  int32 timed_deaths = 34;
+  int64 death_ms = 35;
 }
 
 message SideFundamentals {

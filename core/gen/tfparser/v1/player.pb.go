@@ -3380,8 +3380,14 @@ type Fundamentals struct {
 	// In the rounds with trade data: deaths with teammates alive but none near enough the killer to
 	// trade (roundstats' UntradeableDeaths).
 	UntradeableDeaths int32 `protobuf:"varint,30,opt,name=untradeable_deaths,json=untradeableDeaths,proto3" json:"untradeable_deaths,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Times from the end of the freeze time, before the round was decided: the player's first enemy
+	// kill of each round with one, and their deaths. The rounds and the times added up. Unset for tiers.
+	FirstKillRounds int32 `protobuf:"varint,32,opt,name=first_kill_rounds,json=firstKillRounds,proto3" json:"first_kill_rounds,omitempty"`
+	FirstKillMs     int64 `protobuf:"varint,33,opt,name=first_kill_ms,json=firstKillMs,proto3" json:"first_kill_ms,omitempty"`
+	TimedDeaths     int32 `protobuf:"varint,34,opt,name=timed_deaths,json=timedDeaths,proto3" json:"timed_deaths,omitempty"`
+	DeathMs         int64 `protobuf:"varint,35,opt,name=death_ms,json=deathMs,proto3" json:"death_ms,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Fundamentals) Reset() {
@@ -3620,6 +3626,34 @@ func (x *Fundamentals) GetTeamFlashDeaths() int32 {
 func (x *Fundamentals) GetUntradeableDeaths() int32 {
 	if x != nil {
 		return x.UntradeableDeaths
+	}
+	return 0
+}
+
+func (x *Fundamentals) GetFirstKillRounds() int32 {
+	if x != nil {
+		return x.FirstKillRounds
+	}
+	return 0
+}
+
+func (x *Fundamentals) GetFirstKillMs() int64 {
+	if x != nil {
+		return x.FirstKillMs
+	}
+	return 0
+}
+
+func (x *Fundamentals) GetTimedDeaths() int32 {
+	if x != nil {
+		return x.TimedDeaths
+	}
+	return 0
+}
+
+func (x *Fundamentals) GetDeathMs() int64 {
+	if x != nil {
+		return x.DeathMs
 	}
 	return 0
 }
@@ -4300,7 +4334,8 @@ const file_tfparser_v1_player_proto_rawDesc = "" +
 	"max_rating\x18\x02 \x01(\x05R\tmaxRating\x12\x18\n" +
 	"\aplayers\x18\x03 \x01(\x05R\aplayers\x12\x18\n" +
 	"\amatches\x18\x04 \x01(\x05R\amatches\x12=\n" +
-	"\ffundamentals\x18\x05 \x01(\v2\x19.tfparser.v1.FundamentalsR\ffundamentals\"\xf6\b\n" +
+	"\ffundamentals\x18\x05 \x01(\v2\x19.tfparser.v1.FundamentalsR\ffundamentals\"\x84\n" +
+	"\n" +
 	"\fFundamentals\x12\x16\n" +
 	"\x06rounds\x18\x01 \x01(\x05R\x06rounds\x12-\n" +
 	"\x02ct\x18\x02 \x01(\v2\x1d.tfparser.v1.SideFundamentalsR\x02ct\x12+\n" +
@@ -4338,7 +4373,11 @@ const file_tfparser_v1_player_proto_rawDesc = "" +
 	"\x0eunused_utility\x18\x1b \x01(\x05R\runusedUtility\x12'\n" +
 	"\x03aim\x18\x1c \x01(\v2\x15.tfparser.v1.AimStatsR\x03aim\x12*\n" +
 	"\x11team_flash_deaths\x18\x1d \x01(\x05R\x0fteamFlashDeaths\x12-\n" +
-	"\x12untradeable_deaths\x18\x1e \x01(\x05R\x11untradeableDeathsJ\x04\b\t\x10\n" +
+	"\x12untradeable_deaths\x18\x1e \x01(\x05R\x11untradeableDeaths\x12*\n" +
+	"\x11first_kill_rounds\x18  \x01(\x05R\x0ffirstKillRounds\x12\"\n" +
+	"\rfirst_kill_ms\x18! \x01(\x03R\vfirstKillMs\x12!\n" +
+	"\ftimed_deaths\x18\" \x01(\x05R\vtimedDeaths\x12\x19\n" +
+	"\bdeath_ms\x18# \x01(\x03R\adeathMsJ\x04\b\t\x10\n" +
 	"\"\xd3\x05\n" +
 	"\x10SideFundamentals\x12\x16\n" +
 	"\x06rounds\x18\x01 \x01(\x05R\x06rounds\x12\x14\n" +

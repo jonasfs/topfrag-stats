@@ -596,7 +596,7 @@ impl Panel {
 }
 
 /// What the MMR Delta tile counts, for its tooltip: where it starts, and which matches.
-fn rating_tip(c: &pb::RatingChange) -> String {
+pub fn rating_tip(c: &pb::RatingChange) -> String {
     use pb::rating_change::Basis;
     let date = |t: &Option<prost_types::Timestamp>| {
         let t = t.as_ref().and_then(|t| chrono::DateTime::from_timestamp(t.seconds, 0));

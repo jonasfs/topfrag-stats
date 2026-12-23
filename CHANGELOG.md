@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.4
+
+- Compare has a new overview: four cards with the numbers that matter most, on one screen.
+- New in it: MMR Delta, deaths per round, multi-kill rounds, opening duels won, clutches won, enemies flashed, and how far into the round a player gets their first kill and dies.
+- Players to compare are now one row, with a menu to add more.
+- Colors say more: with two players only the better number is green, and numbers that read the same aren't colored.
+- The Premier tier averages load faster when the app opens.
+
 ## 0.9.3
 
 - A new first-time setup: only your demos and who you are, with no Steam account needed. Everything from Steam is an optional extra after that.

@@ -34,6 +34,11 @@ type Fundamentals struct {
 	UtilityRounds, HEDamage, FireDamage, UnusedUtility int
 	// In those rounds: teammates killed while still blind from the player's flash.
 	TeamFlashDeaths int
+	// Times from the end of the freeze time, before the round was decided: the first enemy kill of
+	// each round with one, and the deaths. The rounds and the times added up. A player's only, not
+	// a tier's: nothing shows those, and they take seconds.
+	FirstKillRounds, TimedDeaths int
+	FirstKillMs, DeathMs         int64
 	// Aim stats' medians, over the CS2 demos.
 	Aim Aim
 }
@@ -72,7 +77,10 @@ func (s *Store) PlayerFundamentals(ctx context.Context, f MatchFilter) (Fundamen
 	aim, err := s.aimGroups(ctx, from, where, "0", args)
 	out := got[0]
 	out.Aim = aimOf(aim, 0)
-	return out, err
+	if err != nil {
+		return out, err
+	}
+	return out, s.times(ctx, from, where, args, &out)
 }
 
 // aimOf is group g's aim stats, or none.
@@ -274,6 +282,21 @@ func (s *Store) fundamentals(ctx context.Context, from, where, group string, arg
 	return out, rows.Err()
 }
 
+// times adds when f.Perspective gets their first kill of a round, and when they die. A kill after
+// the round was decided says nothing about how they played it. The stored times start with the
+// freeze time, which isn't as long everywhere; fully recorded rounds only, so it's known.
+// CROSS JOIN: the matches first, or SQLite goes through all the player's kills ever.
+func (s *Store) times(ctx context.Context, from, where string, args []any, f *Fundamentals) error {
+	return s.read.QueryRowContext(ctx, `SELECT COUNT(first), COALESCE(SUM(first), 0), COALESCE(SUM(deaths), 0), COALESCE(SUM(death_ms), 0) FROM (
+		SELECT MIN(CASE WHEN k.killer = p.steam_id AND k.victim != k.killer AND k.team_kill = 0 THEN k.time_ms - r.freeze_ms END) AS first,
+			SUM(k.victim = p.steam_id) AS deaths, SUM(CASE WHEN k.victim = p.steam_id THEN k.time_ms - r.freeze_ms END) AS death_ms
+		FROM `+from+` CROSS JOIN kills k ON k.demo_id = d.id AND (k.killer = p.steam_id OR k.victim = p.steam_id)
+		JOIN rounds r ON r.demo_id = k.demo_id AND r.seq = k.seq AND r.restored = 0 AND r.recording = 1
+			AND k.time_ms BETWEEN r.freeze_ms AND r.duration_ms
+		WHERE `+where+` GROUP BY k.demo_id, k.seq)`, args...).
+		Scan(&f.FirstKillRounds, &f.FirstKillMs, &f.TimedDeaths, &f.DeathMs)
+}
+
 // TierCache keeps the tiers' fundamentals until the library changes or they're old; a stale copy
 // is served while a fresh one is read in the background, as the weapon baseline.
 type TierCache struct {
@@ -283,6 +306,9 @@ type TierCache struct {
 	at      time.Time
 	tiers   []TierFundamentals
 	reading bool
+	// Held during the first read: a profile, Home and Compare ask at the same time, and one answer
+	// serves them all.
+	first sync.Mutex
 }
 
 func NewTierCache(st *Store) *TierCache { return &TierCache{st: st} }
@@ -309,6 +335,17 @@ func (c *TierCache) Get(ctx context.Context) ([]TierFundamentals, error) {
 	c.mu.Unlock()
 	if tiers != nil {
 		return tiers, nil
+	}
+	c.first.Lock()
+	defer c.first.Unlock()
+	c.mu.Lock()
+	tiers = c.tiers
+	c.mu.Unlock()
+	if tiers != nil {
+		return tiers, nil
+	}
+	if err := ctx.Err(); err != nil { // gave up while waiting
+		return nil, err
 	}
 	t, err := c.st.TierFundamentals(ctx)
 	if err != nil {

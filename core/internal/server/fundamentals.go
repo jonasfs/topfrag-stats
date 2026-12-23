@@ -80,7 +80,9 @@ func fundamentals(f store.Fundamentals) *tfparserv1.Fundamentals {
 		UtilityRounds: int32(f.UtilityRounds), HeDamage: int32(f.HEDamage), FireDamage: int32(f.FireDamage), UnusedUtility: int32(f.UnusedUtility),
 		TeamFlashDeaths:   int32(f.TeamFlashDeaths),
 		UntradeableDeaths: int32(f.UntradeableDeaths),
-		Aim:               aimStats(f.Aim),
+		FirstKillRounds:   int32(f.FirstKillRounds), FirstKillMs: f.FirstKillMs,
+		TimedDeaths: int32(f.TimedDeaths), DeathMs: f.DeathMs,
+		Aim: aimStats(f.Aim),
 	}
 }
 
