@@ -164,7 +164,7 @@ impl App {
                 }
                 let debug_file = Task::batch([debug_file, dev::close()]);
                 if let Some(step) = dev::step() {
-                    let (w, task) = wizard::Wizard::at(step);
+                    let (w, task) = wizard::Wizard::at(step, s.viewing_as_steam_id);
                     self.screen = Screen::Wizard(w);
                     return Task::batch([debug_file, task.map(Message::Wizard)]);
                 }

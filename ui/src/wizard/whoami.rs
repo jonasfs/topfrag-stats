@@ -1,5 +1,5 @@
-//! Step 5: "Who are you?" The players found in the demos, most matches first, the top one
-//! (or the linked account) pre-selected. It fills while the quick scan reads the demos.
+//! "Who are you?" The players found in the demos, most matches first, the top one
+//! (or a restored backup's) pre-selected. It fills while the quick scan reads the demos.
 
 use iced::widget::{column, container, text};
 use iced::{Element, Length, Task};
@@ -55,7 +55,7 @@ impl WhoAmI {
                     None,
                 );
             }
-            Msg::Saved(Ok(id)) => return (Task::none(), Some(Done::Finished(id))),
+            Msg::Saved(Ok(id)) => return (Task::none(), Some(Done::Me(id))),
             Msg::Saved(Err(_)) => {
                 self.saving = false;
                 self.error = Some("Couldn't save your choice. Try again.".into());
@@ -75,9 +75,9 @@ impl WhoAmI {
         }
         let ok = !self.saving && self.picker.selected().is_some();
         frame(
-            4,
+            2,
             "Who are you?",
-            "Pick yourself from the players in your demos. TopFrag Stats then shows your matches and stats from your side. You can change it any time in Settings.",
+            "Pick yourself from the players in your demos, so your stats are shown from your side. This isn't a login: nothing is sent to Steam, and you can change it in Settings.",
             body.height(Length::Fill).into(),
             footer(Some(Msg::Back), "That's me", ok.then_some(Msg::Confirm)),
         )

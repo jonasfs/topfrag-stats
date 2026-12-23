@@ -2,7 +2,7 @@
 //! pages beside a menu, in a centered column. Every setting is one row: its name and what it does on
 //! the left, its control on the right; rows that belong together share a card under a heading.
 
-use iced::widget::{button, column, container, pick_list, qr_code, row, scrollable, text, text_input, toggler};
+use iced::widget::{button, column, container, pick_list, row, scrollable, text, text_input, toggler};
 
 use super::*;
 use crate::icons;
@@ -283,7 +283,7 @@ impl Settings {
             Login::Failed(why) => setting(why.clone(), ABOUT, start("Try again")),
             Login::Approve => setting("Approve the login in the Steam mobile app", ABOUT, text("")),
             Login::Qr(d) => row![
-                container(qr_code(d).cell_size(4)).padding(8).style(|_| container::Style::default().background(iced::Color::WHITE)),
+                crate::wizard::qr(d),
                 column![text("Scan this code with the Steam mobile app").size(15), muted("Signed in to the account you want to use here. No password is typed in TopFrag Stats."), muted(ABOUT)]
                     .spacing(8)
                     .width(Length::Fill),

@@ -1,6 +1,6 @@
 [package]
 name = "tfparser-ui"
-version = "0.9.2"
+version = "0.9.3"
 license = "GPL-3.0-only"
 repository = "https://github.com/jonasfs/topfrag-stats"
 edition = "2024"

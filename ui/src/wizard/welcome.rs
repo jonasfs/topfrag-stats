@@ -1,19 +1,24 @@
-//! Step 1: "Is this your first time setting up TopFrag Stats?" No restores a backup.
+//! The first screen: what the app does, and what it does with the user's data. A backup can be
+//! restored from here.
 
 use std::path::PathBuf;
 use std::time::Duration;
 
-use iced::widget::{button, column, row, scrollable, text};
+use iced::widget::{button, column, container, row, scrollable, space, text};
 use iced::{Element, Length, Task};
 
 use super::{Done, frame, footer};
 use crate::client;
+use crate::icons::{self, Icon};
 use crate::rpc::pb;
 use crate::style;
+
+const CODE_PAGE: &str = "https://github.com/jonasfs/topfrag-stats";
 
 #[derive(Debug, Clone)]
 pub enum Msg {
     FirstTime,
+    Code,
     WantRestore,
     Backups(client::Result<Vec<pb::Backup>>),
     Choose(Source),
@@ -53,6 +58,9 @@ impl Welcome {
     pub fn update(&mut self, msg: Msg) -> (Task<Msg>, Option<Done>) {
         match msg {
             Msg::FirstTime => return (Task::none(), Some(Done::Next)),
+            Msg::Code => {
+                let _ = open::that_detached(CODE_PAGE);
+            }
             Msg::WantRestore => {
                 self.mode = Mode::Choose;
                 self.error = None;
@@ -138,18 +146,7 @@ impl Welcome {
 
     pub fn view(&self) -> Element<'_, Msg> {
         match self.mode {
-            Mode::Ask => frame(
-                0,
-                "Is this your first time setting up TopFrag Stats?",
-                "If you answer no, we'll help you restore your data from a backup.",
-                row![
-                    button(text("Yes, set up TopFrag Stats")).on_press(Msg::FirstTime).padding([10, 18]).style(style::primary),
-                    button(text("No, restore my data")).on_press(Msg::WantRestore).padding([10, 18]).style(style::secondary),
-                ]
-                .spacing(12)
-                .into(),
-                column![].into(),
-            ),
+            Mode::Ask => welcome(),
             Mode::Choose | Mode::Restoring => self.choose_view(),
         }
     }
@@ -217,6 +214,55 @@ impl Welcome {
             ),
         )
     }
+}
+
+fn welcome<'a>() -> Element<'a, Msg> {
+    let fact = |title: &'a str, about: &'a str| {
+        row![
+            icons::icon(Icon::Shield, 20.0, style::WIN_GREEN),
+            column![text(title).size(16), text(about).size(14).color(style::MUTED)].spacing(3).width(Length::Fill),
+        ]
+        .spacing(14)
+    };
+    let safe = column![
+        text("Before you start: is it safe?").font(style::BARLOW).size(22),
+        fact(
+            "It doesn't need your Steam account",
+            "So it can't touch your skins either. The setup is two steps, both about files on this PC: where your demos are, and which player is you. Connecting Steam is an optional extra at the end, and it says exactly what it's for.",
+        ),
+        fact(
+            "Your stats stay on this PC",
+            "There's no TopFrag server and no account to create. By itself, the app only goes online to look for new versions on GitHub.",
+        ),
+        fact("It isn't a cheat", "It reads recorded demos. It never reads or changes the running game's memory."),
+        row![
+            icons::icon(Icon::Shield, 20.0, style::WIN_GREEN),
+            column![
+                text("Anyone can check").size(16),
+                row![
+                    text("TopFrag Stats is open source: all of its code is public.").size(14).color(style::MUTED),
+                    button(icons::after("See the code", Icon::External, 14.0, style::SOFT)).on_press(Msg::Code).padding(0).style(style::link),
+                ]
+                .spacing(10)
+                .align_y(iced::Alignment::Center),
+            ]
+            .spacing(3),
+        ]
+        .spacing(14),
+    ]
+    .spacing(18);
+    frame(
+        0,
+        "Welcome to TopFrag Stats",
+        "It reads your CS2 and CS:GO demos and shows how you play: your matches, maps, weapons, utility, duels and rating over time.",
+        super::scrolled(container(safe).padding(20).width(Length::Fill).style(style::card).into()),
+        row![
+            button(text("Restore a backup")).on_press(Msg::WantRestore).padding([10, 18]).style(style::secondary),
+            space::horizontal().width(Length::Fill),
+            button(text("Get started")).on_press(Msg::FirstTime).padding([10, 18]).style(style::primary),
+        ]
+        .into(),
+    )
 }
 
 fn choice<'a>(title: String, detail: String, selected: bool, msg: Msg) -> Element<'a, Msg> {

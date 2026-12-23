@@ -1,36 +1,38 @@
-//! The first-run setup wizard: first time or restore, demo folders, Steam API key,
-//! automatic downloads, "Who are you?". The daemon starts reading demos as soon as a folder is
-//! added, so the later steps fill in while the user goes through the Steam ones.
+//! The first-run setup wizard. First what the app needs, which is all on this PC: the demo folders
+//! and "Who are you?". After those it works, and the last step offers the extras: the Steam API key,
+//! automatic downloads and the rest. Every Steam screen says what it's for and what to know first.
 
 pub mod apikey;
 pub mod downloads;
+mod extras;
 pub mod folders;
 pub mod welcome;
 mod whoami;
 
-use iced::widget::{button, column, container, row, space, text};
+use iced::widget::{button, column, container, row, scrollable, space, text};
 use iced::{Alignment, Element, Length, Task};
 
+use crate::icons::{self, Icon};
 use crate::rpc::pb;
 use crate::style;
 
+use extras::Extra;
+
 pub use whoami::WhoAmI;
 
-const STEPS: [&str; 5] = ["Welcome", "Demo folders", "Steam API key", "Downloads", "Who are you"];
+const STEPS: [&str; 4] = ["Welcome", "Your demos", "Who are you", "Extras"];
 
 /// What a step says when it's done with.
 #[derive(Debug, Clone, Copy)]
 pub enum Done {
     Next,
     Back,
-    /// The step is skipped (with its warning already shown).
-    Skip,
-    /// Offline mode was chosen: both Steam steps are skipped.
-    Offline,
     /// A backup was restored and the daemon is back.
     Restored,
     /// The user picked themselves.
-    Finished(u64),
+    Me(u64),
+    /// An extra's own screens.
+    SetUp(Extra),
 }
 
 #[derive(Debug, Clone)]
@@ -40,10 +42,9 @@ pub enum Msg {
     ApiKey(apikey::Msg),
     Downloads(downloads::Msg),
     WhoAmI(whoami::Msg),
-    /// "Viewing as" in a restored backup.
+    Extras(extras::Msg),
+    /// "Viewing as" in the settings: a restored backup's.
     ViewingAs(Option<u64>),
-    /// The linked account was saved as "Viewing as": the wizard is done.
-    LinkedIsMe(Result<u64, String>),
 }
 
 enum Step {
@@ -52,6 +53,7 @@ enum Step {
     ApiKey(apikey::ApiKey),
     Downloads(downloads::Downloads),
     WhoAmI(WhoAmI),
+    Extras(extras::Extras),
 }
 
 /// The quick scan's and the import's progress, from WatchEvents.
@@ -76,11 +78,11 @@ impl Progress {
 pub struct Wizard {
     step: Step,
     restored: bool,
-    /// The account downloads were set up for, pre-selected in "Who are you?".
-    linked: Option<u64>,
-    /// "Viewing as" from a restored backup, pre-selected in "Who are you?".
-    viewing_as: Option<u64>,
-    offline: bool,
+    /// The player picked in "Who are you?", or a restored backup's.
+    me: Option<u64>,
+    choices: extras::Choices,
+    /// Automatic downloads were asked for: their screens follow the key's.
+    downloads_next: bool,
     pub progress: Progress,
 }
 
@@ -93,39 +95,27 @@ impl Wizard {
         Wizard {
             step: Step::Welcome(welcome::Welcome::new()),
             restored: false,
-            linked: None,
-            viewing_as: None,
-            offline: false,
+            me: None,
+            choices: extras::Choices::default(),
+            downloads_next: false,
             progress: Progress::default(),
         }
     }
 
-    /// Development only: open at a step (0 to 4), as if the earlier ones were done.
-    pub fn at(step: usize) -> (Self, Task<Msg>) {
+    /// Development only: open at a step (0 to 3; 4 and 5 are the extras' key and downloads), as if
+    /// the earlier ones were done by this player.
+    pub fn at(step: usize, me: u64) -> (Self, Task<Msg>) {
         let mut w = Wizard::new();
+        w.me = Some(me).filter(|&id| id != 0);
         let task = match step {
             1 => w.go_folders(),
-            2 => w.advance_from(1),
-            3 => w.advance_from(2),
-            4 => w.go_whoami(),
+            2 => w.go_whoami(),
+            3 => w.go_extras(),
+            4 => w.go_key(),
+            5 => w.go_downloads(),
             _ => Task::none(),
         };
         (w, task)
-    }
-
-    fn advance_from(&mut self, index: usize) -> Task<Msg> {
-        match index {
-            1 => {
-                let (s, t) = apikey::ApiKey::new();
-                self.step = Step::ApiKey(s);
-                t.map(Msg::ApiKey)
-            }
-            _ => {
-                let (s, t) = downloads::Downloads::new();
-                self.step = Step::Downloads(s);
-                t.map(Msg::Downloads)
-            }
-        }
     }
 
     /// Something changed in the daemon: refresh the player lists, and keep the progress.
@@ -156,21 +146,14 @@ impl Wizard {
         }
         match &mut self.step {
             Step::WhoAmI(w) => w.refresh().map(Msg::WhoAmI),
-            Step::Downloads(d) => d.refresh().map(Msg::Downloads),
             _ => Task::none(),
         }
     }
 
     pub fn update(&mut self, msg: Msg) -> (Task<Msg>, Option<Outcome>) {
         if let Msg::ViewingAs(id) = msg {
-            self.viewing_as = id.filter(|&id| id != 0);
+            self.me = id.filter(|&id| id != 0).or(self.me);
             return (Task::none(), None);
-        }
-        if let Msg::LinkedIsMe(r) = msg {
-            return match r {
-                Ok(id) => (Task::none(), Some(Outcome::Finished(id))),
-                Err(_) => (self.go_whoami(), None), // couldn't save it: ask instead
-            };
         }
         let (task, done) = match (&mut self.step, msg) {
             (Step::Welcome(s), Msg::Welcome(m)) => {
@@ -193,73 +176,62 @@ impl Wizard {
                 let (t, d) = s.update(m);
                 (t.map(Msg::WhoAmI), d)
             }
+            (Step::Extras(s), Msg::Extras(m)) => {
+                let (t, d) = s.update(m);
+                self.choices = s.choices;
+                (t.map(Msg::Extras), d)
+            }
             _ => (Task::none(), None), // a late answer for a step already left
         };
         let Some(done) = done else { return (task, None) };
-        if let Done::Finished(id) = done {
-            return (task, Some(Outcome::Finished(id)));
+        if let (Step::Extras(_), Done::Next, Some(me)) = (&self.step, done, self.me) {
+            return (task, Some(Outcome::Finished(me)));
         }
         (Task::batch([task, self.advance(done)]), None)
     }
 
     fn advance(&mut self, done: Done) -> Task<Msg> {
-        if let Step::Downloads(d) = &self.step {
-            self.linked = d.linked_account().or(self.linked);
+        if let Done::Me(id) = done {
+            self.me = Some(id);
         }
-        let index = self.index();
-        match (index, done) {
+        match (&self.step, done) {
             (_, Done::Restored) => {
                 self.restored = true;
                 self.go_folders()
             }
-            (0, _) => self.go_folders(),
-            (1, Done::Back) => {
+            (Step::Folders(_), Done::Back) => {
                 self.step = Step::Welcome(welcome::Welcome::new());
                 Task::none()
             }
-            (1, _) | (3, Done::Back) => {
-                self.offline = false;
-                let (s, t) = apikey::ApiKey::new();
-                self.step = Step::ApiKey(s);
-                t.map(Msg::ApiKey)
+            (Step::Welcome(_), _) | (Step::WhoAmI(_), Done::Back) => self.go_folders(),
+            (Step::Folders(_), _) | (Step::Extras(_), Done::Back) => self.go_whoami(),
+            (Step::Extras(e), Done::SetUp(extra)) => {
+                self.downloads_next = extra == Extra::Downloads;
+                if self.downloads_next && e.has_key() { self.go_downloads() } else { self.go_key() }
             }
-            (2, Done::Back) => self.go_folders(),
-            (2, Done::Next) => {
-                let (s, t) = downloads::Downloads::new();
-                self.step = Step::Downloads(s);
-                t.map(Msg::Downloads)
-            }
-            (2, Done::Offline) => {
-                self.offline = true;
-                self.go_whoami()
-            }
-            // The account downloads were set up for is the user's own: no need to
-            // pick it again in "Who are you?".
-            (3, Done::Next) if self.linked.is_some() => {
-                let id = self.linked.expect("checked");
-                Task::perform(
-                    async move {
-                        folders::update_settings(pb::Settings { viewing_as_steam_id: id, ..Default::default() }, "viewing_as_steam_id")
-                            .await
-                            .map(|_| id)
-                            .map_err(|e| e.to_string())
-                    },
-                    Msg::LinkedIsMe,
-                )
-            }
-            (2, _) | (3, _) => self.go_whoami(),
-            (4, Done::Back) if self.offline => {
-                let (s, t) = apikey::ApiKey::new();
-                self.step = Step::ApiKey(s);
-                t.map(Msg::ApiKey)
-            }
-            (4, Done::Back) => {
-                let (s, t) = downloads::Downloads::new();
-                self.step = Step::Downloads(s);
-                t.map(Msg::Downloads)
-            }
-            _ => Task::none(),
+            (Step::ApiKey(_), Done::Next) if self.downloads_next => self.go_downloads(),
+            // Nobody picked: can't happen from the screens, but the extras need a player.
+            (Step::Extras(_), _) => self.go_whoami(),
+            (Step::WhoAmI(_) | Step::ApiKey(_) | Step::Downloads(_), _) => self.go_extras(),
         }
+    }
+
+    fn go_extras(&mut self) -> Task<Msg> {
+        let (s, t) = extras::Extras::new(self.choices);
+        self.step = Step::Extras(s);
+        t.map(Msg::Extras)
+    }
+
+    fn go_key(&mut self) -> Task<Msg> {
+        let (s, t) = apikey::ApiKey::new(self.downloads_next);
+        self.step = Step::ApiKey(s);
+        t.map(Msg::ApiKey)
+    }
+
+    fn go_downloads(&mut self) -> Task<Msg> {
+        let (s, t) = downloads::Downloads::new(self.me.unwrap_or(0));
+        self.step = Step::Downloads(s);
+        t.map(Msg::Downloads)
     }
 
     fn go_folders(&mut self) -> Task<Msg> {
@@ -284,19 +256,9 @@ impl Wizard {
     }
 
     fn go_whoami(&mut self) -> Task<Msg> {
-        let (s, t) = WhoAmI::new(self.linked.or(self.viewing_as));
+        let (s, t) = WhoAmI::new(self.me);
         self.step = Step::WhoAmI(s);
         t.map(Msg::WhoAmI)
-    }
-
-    fn index(&self) -> usize {
-        match self.step {
-            Step::Welcome(_) => 0,
-            Step::Folders(_) => 1,
-            Step::ApiKey(_) => 2,
-            Step::Downloads(_) => 3,
-            Step::WhoAmI(_) => 4,
-        }
     }
 
     pub fn view(&self) -> Element<'_, Msg> {
@@ -306,6 +268,7 @@ impl Wizard {
             Step::ApiKey(s) => s.view().map(Msg::ApiKey),
             Step::Downloads(s) => s.view().map(Msg::Downloads),
             Step::WhoAmI(s) => s.view(&self.progress).map(Msg::WhoAmI),
+            Step::Extras(s) => s.view(&self.progress).map(Msg::Extras),
         }
     }
 }
@@ -313,7 +276,7 @@ impl Wizard {
 /// A wizard screen: the steps on top, a title and intro, the body, and the actions at the bottom.
 pub fn frame<'a, M: 'a>(step: usize, title: &'a str, intro: &'a str, body: Element<'a, M>, actions: Element<'a, M>) -> Element<'a, M> {
     let steps = row(STEPS.iter().enumerate().map(|(i, name)| {
-        let color = if i == step { style::TEXT } else if i < step { style::ACCENT } else { style::LINE };
+        let color = if i == step { style::TEXT } else if i < step { style::ACCENT } else { style::MUTED };
         text(format!("{} {name}", i + 1)).size(13).color(color).into()
     }))
     .spacing(18);
@@ -334,7 +297,7 @@ pub fn frame<'a, M: 'a>(step: usize, title: &'a str, intro: &'a str, body: Eleme
         space::vertical().height(16),
         actions,
     ]
-    .max_width(760);
+    .max_width(820);
     container(content)
         .padding([24, 32])
         .width(Length::Fill)
@@ -353,4 +316,122 @@ pub fn footer<'a, M: Clone + 'a>(back: Option<M>, next: &'a str, on_next: Option
     r.push(space::horizontal().width(Length::Fill))
         .push(button(text(next)).on_press_maybe(on_next).padding([10, 18]).style(style::primary))
         .into()
+}
+
+/// A body that may be taller than the window: it scrolls, with the title and the actions in place.
+pub fn scrolled<'a, M: 'a>(body: Element<'a, M>) -> Element<'a, M> {
+    // The bar takes its room only when there's something to scroll.
+    scrollable(body)
+        .direction(scrollable::Direction::Vertical(scrollable::Scrollbar::new().width(6).scroller_width(6).spacing(6)))
+        .style(style::scroll)
+        .height(Length::Fill)
+        .into()
+}
+
+/// What a Steam screen asks for, in the open: on the left what it's used for, on the right what to
+/// know before giving it, starting with what calls for care.
+pub fn explain<'a, M: 'a>(used: &[&'a str], care: &'a str, safe: &[&'a str]) -> Element<'a, M> {
+    let line = |icon, color, l: &'a str| row![icons::icon(icon, 16.0, color), text(l).size(14).width(Length::Fill)].spacing(10);
+    let list = |title: &'a str| column![text(title).font(style::BARLOW).size(18)].spacing(9).width(Length::Fill);
+    let left = used.iter().fold(list("What it's used for"), |c, l| c.push(line(Icon::Right, style::ACCENT, l)));
+    let mut right = list("Good to know");
+    if !care.is_empty() {
+        right = right.push(line(Icon::Warning, style::T_GOLD, care));
+    }
+    let right = safe.iter().fold(right, |c, l| c.push(line(Icon::Shield, style::WIN_GREEN, l)));
+    container(row![left, right].spacing(28))
+        .padding(16)
+        .width(Length::Fill)
+        .style(style::card)
+        .into()
+}
+
+/// A page on Steam's site to open, as a button.
+pub fn open_page<'a, M: Clone + 'a>(label: &'a str, msg: M) -> Element<'a, M> {
+    button(icons::after(label, Icon::External, 15.0, style::TEXT)).on_press(msg).padding([7, 12]).style(style::secondary).into()
+}
+
+/// A login's QR code, dark on white: phones read those best.
+pub fn qr<'a, M: 'a>(data: &'a iced::widget::qr_code::Data) -> Element<'a, M> {
+    use iced::widget::qr_code;
+    container(qr_code(data).cell_size(4).style(|_| qr_code::Style { cell: iced::Color::BLACK, background: iced::Color::WHITE }))
+        .padding(8)
+        .style(|_| container::Style::default().background(iced::Color::WHITE).border(iced::Border { radius: style::RADIUS.into(), ..Default::default() }))
+        .into()
+}
+
+/// Whether to show Windows' screens; in development also elsewhere, for screenshots
+/// (TFPARSER_UI_WINDOWS).
+pub fn windows() -> bool {
+    cfg!(windows) || (cfg!(debug_assertions) && std::env::var_os("TFPARSER_UI_WINDOWS").is_some())
+}
+
+/// Where keys and logins are kept, said the way the system calls it.
+pub fn kept() -> &'static str {
+    if windows() { "Kept in Windows Credential Manager on this PC, and sent to nobody but Steam." } else { "Kept in this PC's secure storage, and sent to nobody but Steam." }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn at(w: &Wizard) -> &'static str {
+        match w.step {
+            Step::Welcome(_) => "welcome",
+            Step::Folders(_) => "folders",
+            Step::WhoAmI(_) => "who",
+            Step::Extras(_) => "extras",
+            Step::ApiKey(_) => "key",
+            Step::Downloads(_) => "downloads",
+        }
+    }
+
+    fn go(w: &mut Wizard, done: Done, to: &str) {
+        let from = at(w);
+        let _ = w.advance(done);
+        assert_eq!(at(w), to, "{done:?} from {from}");
+    }
+
+    #[test]
+    fn needed_steps_come_first_and_extras_return() {
+        let mut w = Wizard::new();
+        go(&mut w, Done::Next, "folders");
+        go(&mut w, Done::Back, "welcome");
+        go(&mut w, Done::Next, "folders");
+        go(&mut w, Done::Next, "who");
+        go(&mut w, Done::Back, "folders");
+        go(&mut w, Done::Next, "who");
+        go(&mut w, Done::Me(7), "extras");
+        assert_eq!(w.me, Some(7));
+        // The key alone.
+        go(&mut w, Done::SetUp(Extra::SteamKey), "key");
+        go(&mut w, Done::Next, "extras");
+        // Downloads without a key: the key first, and backing out of either returns.
+        go(&mut w, Done::SetUp(Extra::Downloads), "key");
+        go(&mut w, Done::Back, "extras");
+        go(&mut w, Done::SetUp(Extra::Downloads), "key");
+        go(&mut w, Done::Next, "downloads");
+        go(&mut w, Done::Next, "extras");
+        go(&mut w, Done::Back, "who");
+    }
+
+    #[test]
+    fn a_restored_backup_goes_on_at_the_folders() {
+        let mut w = Wizard::new();
+        go(&mut w, Done::Restored, "folders");
+        assert!(w.restored);
+        let _ = w.update(Msg::ViewingAs(Some(9)));
+        assert_eq!(w.me, Some(9));
+        go(&mut w, Done::Next, "who");
+    }
+
+    #[test]
+    fn only_the_extras_finish_the_setup() {
+        let mut w = Wizard::new();
+        let _ = w.advance(Done::Me(7));
+        w.step = Step::WhoAmI(WhoAmI::new(None).0);
+        go(&mut w, Done::Me(7), "extras");
+        let (_, outcome) = w.update(Msg::Extras(extras::Msg::Saved(Ok(()))));
+        assert!(matches!(outcome, Some(Outcome::Finished(7))));
+    }
 }

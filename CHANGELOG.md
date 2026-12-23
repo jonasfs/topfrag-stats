@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.3
+
+- A new first-time setup: only your demos and who you are, with no Steam account needed. Everything from Steam is an optional extra after that.
+- The setup answers "is it safe?", and each Steam step says what it's used for and what to know first.
+- The Steam login's QR code is dark on white, so phones read it more easily.
+
 ## 0.9.2
 
 - TFParser is now called TopFrag Stats. Your stats, settings and Steam login stay as they are.

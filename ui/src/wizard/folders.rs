@@ -1,5 +1,5 @@
-//! Step 2: the demo folders, with CS2's suggested, and the CS2 integration question.
-//! Folders are added on Continue; the daemon starts reading them right away.
+//! The demo folders, with CS2's suggested. Folders are added on Continue; the daemon starts reading
+//! them right away.
 
 use std::path::PathBuf;
 
@@ -24,8 +24,6 @@ pub enum Msg {
     Remove(String),
     FindCs2,
     Cs2Picked(Option<PathBuf>),
-    Integration(bool),
-    StartAtLogin(bool),
     Continue,
     Saved(client::Result<()>),
     Back,
@@ -36,8 +34,6 @@ pub struct Loaded {
     suggested: Vec<pb::SuggestedFolder>,
     watched: Vec<pb::DemoFolder>,
     game: Option<pb::GameStatus>,
-    /// The setting now: off for a first install, the backup's after a restore.
-    start_at_login: bool,
 }
 
 pub struct Folders {
@@ -45,16 +41,13 @@ pub struct Folders {
     loaded: Option<Loaded>,
     /// Which suggestions are ticked, by index.
     ticked: Vec<bool>,
-    integration: bool,
-    /// Start at sign-in (Windows): the user's choice, from the setting when loaded.
-    start_at_login: bool,
     saving: bool,
     error: Option<String>,
 }
 
 impl Folders {
     pub fn new(restored: bool) -> (Self, Task<Msg>) {
-        let f = Folders { restored, loaded: None, ticked: Vec::new(), integration: true, start_at_login: false, saving: false, error: None };
+        let f = Folders { restored, loaded: None, ticked: Vec::new(), saving: false, error: None };
         (f, load())
     }
 
@@ -88,10 +81,9 @@ impl Folders {
                 let first = self.loaded.is_none();
                 // Tick suggestions with demos the first time; keep the user's choices on reloads.
                 if first || self.ticked.len() != l.suggested.len() {
-                    self.ticked = l.suggested.iter().map(|s| s.demo_count > 0).collect();
-                }
-                if first {
-                    self.start_at_login = l.start_at_login;
+                    // With no demos anywhere yet, all of them: that's where CS2 will put them.
+                    let none = l.suggested.iter().all(|s| s.demo_count == 0);
+                    self.ticked = l.suggested.iter().map(|s| none || s.demo_count > 0).collect();
                 }
                 self.loaded = Some(l);
             }
@@ -176,8 +168,6 @@ impl Folders {
                 );
             }
             Msg::Cs2Picked(None) => {}
-            Msg::Integration(on) => self.integration = on,
-            Msg::StartAtLogin(on) => self.start_at_login = on,
             Msg::Continue => {
                 let Some(l) = &self.loaded else { return (Task::none(), None) };
                 self.saving = true;
@@ -189,20 +179,11 @@ impl Folders {
                     .filter(|(s, t)| **t && !self.watched(&s.path))
                     .map(|(s, _)| s.path.clone())
                     .collect();
-                let integration = self.cs2_found().then_some(self.integration);
-                let start_at_login = cfg!(windows).then_some(self.start_at_login);
                 return (
                     Task::perform(
                         async move {
                             for path in add {
                                 client::library().add_demo_folder(pb::AddDemoFolderRequest { path }).await?;
-                            }
-                            if let Some(on) = integration {
-                                update_settings(pb::Settings { game_integration: on, ..Default::default() }, "game_integration")
-                                    .await?;
-                            }
-                            if let Some(on) = start_at_login {
-                                update_settings(pb::Settings { start_at_login: on, ..Default::default() }, "start_at_login").await?;
                             }
                             Ok(())
                         },
@@ -263,10 +244,29 @@ impl Folders {
             list = list.push(text("No demo folders found on this PC. Add the folder where your demos are.").color(style::MUTED));
         }
         body = body.push(list).push(button(text("Add another folder…")).on_press(Msg::AddOther).padding(0).style(style::link));
-        body = body.push(self.integration_view());
-        if cfg!(windows) {
-            body = body.push(self.start_at_login_view());
+        if !self.cs2_found() {
+            body = body.push(
+                row![
+                    text("CS2 wasn't found on this PC.").color(style::MUTED),
+                    button(text("Find CS2…")).on_press(Msg::FindCs2).padding(0).style(style::link),
+                ]
+                .spacing(10),
+            );
         }
+        body = body.push(
+            container(
+                column![
+                    text("No demos yet?").size(15),
+                    text("In CS2, open Watch, then Your Matches, and download the ones you want. CS2 saves them in its replays folder, and TopFrag Stats picks up new ones by itself.")
+                        .size(14)
+                        .color(style::MUTED),
+                ]
+                .spacing(3),
+            )
+            .padding(14)
+            .width(Length::Fill)
+            .style(style::card),
+        );
         if let Some(e) = &self.error {
             body = body.push(text(e).color(style::LOSS_RED));
         }
@@ -275,49 +275,10 @@ impl Folders {
         frame(
             1,
             "Where are your demos?",
-            "TopFrag Stats reads the demos in these folders, newest first, and watches them for new ones. Your demo files are never changed.",
-            body.into(),
+            "Your stats come from these files. TopFrag Stats only reads them: it never changes, moves or uploads a demo.",
+            super::scrolled(body.into()),
             footer(Some(Msg::Back), "Continue", can_continue.then_some(Msg::Continue)),
         )
-    }
-
-    fn integration_view(&self) -> Element<'_, Msg> {
-        let game = self.loaded.as_ref().and_then(|l| l.game.as_ref());
-        if !self.cs2_found() {
-            return column![
-                text("CS2 wasn't found on this PC.").color(style::MUTED),
-                button(text("Find CS2…")).on_press(Msg::FindCs2).padding(0).style(style::link),
-            ]
-            .spacing(4)
-            .into();
-        }
-        let mut col = column![
-            checkbox(self.integration).style(style::check)
-                .label("Let CS2 tell TopFrag Stats when a match ends (adds one file to CS2's cfg folder)")
-                .on_toggle(Msg::Integration),
-            text("TopFrag Stats then pauses parsing only while you're in a match, and downloads your new demos right after it ends. It uses CS2's official game state integration.")
-                .size(13)
-                .color(style::MUTED),
-        ]
-        .spacing(6);
-        if game.is_some_and(|g| g.running) && self.integration {
-            col = col.push(text("CS2 is running: this takes effect the next time CS2 starts.").size(13).color(style::T_GOLD));
-        }
-        container(col).padding(14).width(Length::Fill).style(style::card).into()
-    }
-}
-
-impl Folders {
-    /// Start at sign-in: offered here and in Settings, never turned on by the installer.
-    fn start_at_login_view(&self) -> Element<'_, Msg> {
-        let col = column![
-            checkbox(self.start_at_login).style(style::check).label("Start TopFrag Stats when you sign in to Windows").on_toggle(Msg::StartAtLogin),
-            text("It then runs in the background with its icon next to the clock, so new matches download and are read before you open it. You can change this in Settings.")
-                .size(13)
-                .color(style::MUTED),
-        ]
-        .spacing(6);
-        container(col).padding(14).width(Length::Fill).style(style::card).into()
     }
 }
 
@@ -340,8 +301,7 @@ fn load() -> Task<Msg> {
             let suggested = client::library().suggest_demo_folders(pb::SuggestDemoFoldersRequest {}).await?.into_inner().folders;
             let watched = client::library().list_demo_folders(pb::ListDemoFoldersRequest {}).await?.into_inner().folders;
             let status = client::system().get_status(pb::GetStatusRequest {}).await?.into_inner();
-            let settings = client::system().get_settings(pb::GetSettingsRequest {}).await?.into_inner().settings;
-            Ok(Loaded { suggested, watched, game: status.game, start_at_login: settings.is_some_and(|s| s.start_at_login) })
+            Ok(Loaded { suggested, watched, game: status.game })
         },
         Msg::Loaded,
     )

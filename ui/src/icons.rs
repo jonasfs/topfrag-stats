@@ -23,6 +23,8 @@ pub enum Icon {
     Folder,
     Archive,
     Info,
+    /// What keeps the user safe.
+    Shield,
 }
 
 impl Icon {
@@ -40,6 +42,7 @@ impl Icon {
             Icon::Person => "M12 11.5a3.8 3.8 0 1 0 0-7.6 3.8 3.8 0 0 0 0 7.6zM4.5 20c1.2-3.4 4-5 7.500-5s6.300 1.600 7.500 5",
             Icon::Folder => "M3.500 6.500h6l2 2.500h9v10h-17z",
             Icon::Archive => "M3.500 4.500h17v4.500h-17zM5.500 9v10.500h13V9M10 13h4",
+            Icon::Shield => "M12 3l7.500 2.800v5.700c0 4.600-3.100 7.900-7.500 9.500-4.400-1.600-7.500-4.900-7.500-9.500V5.800zM8.700 12l2.400 2.400 4.300-4.500",
             Icon::Info => "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.700v.2",
         }
     }
