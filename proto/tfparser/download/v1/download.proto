@@ -1,0 +1,110 @@
+syntax = "proto3";
+
+package tfparser.download.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option csharp_namespace = "TfParser.Downloader.Protocol";
+
+// The daemon and the downloader. Internal: both ship together, so this isn't bound
+// by the public API's rules. The daemon writes one length-delimited Command to the downloader's
+// standard input; the downloader writes length-delimited Events to standard output and exits.
+// Secrets travel only through these pipes, never on the command line or in the environment.
+message Command {
+  oneof command {
+    Login login = 1;
+    Fetch fetch = 2;
+    History history = 4;
+  }
+  // CS2's client version for the Game Coordinator hello, from the install's steam.inf when known.
+  uint32 client_version = 3;
+}
+
+// Log in with a QR code scanned in the Steam mobile app.
+message Login {}
+
+// Log in with a stored refresh token and get the full info of these matches from the Game
+// Coordinator.
+message Fetch {
+  string account_name = 1;
+  string refresh_token = 2;
+  repeated string share_codes = 3;
+}
+
+// Log in with a stored refresh token and read the account's match history from Steam's website
+//. No Game Coordinator session: CS2 can stay open.
+message History {
+  string account_name = 1;
+  string refresh_token = 2;
+  repeated HistoryTab tabs = 3;
+}
+
+message HistoryTab {
+  string name = 1; // the page's tab, e.g. "matchhistorypremier"
+  // Read back to here; unset reads everything Steam has.
+  google.protobuf.Timestamp since = 2;
+  // Start here instead of at the newest match, for a tab known to be empty after it.
+  google.protobuf.Timestamp from = 3;
+}
+
+message Event {
+  oneof event {
+    QrChallenge qr_challenge = 1;
+    LoggedIn logged_in = 2;
+    MatchInfo match = 3;
+    Failure failure = 4;
+    HistoryPage history_page = 5;
+  }
+}
+
+// The URL to show as a QR code; sent again whenever Steam refreshes it.
+message QrChallenge {
+  string url = 1;
+}
+
+message LoggedIn {
+  string account_name = 1;
+  fixed64 steam_id = 2;
+  // Set after a QR login: the daemon stores it in the secret store.
+  string refresh_token = 3;
+}
+
+// One match from Fetch, in the order asked.
+message MatchInfo {
+  string share_code = 1;
+  uint64 match_id = 2;
+  google.protobuf.Timestamp played_at = 3;
+  // Empty when Valve no longer keeps the demo ("demo expired").
+  string demo_url = 4;
+  // The Game Coordinator doesn't know the match (a wrong code, or a very old match).
+  bool not_found = 5;
+  // The match as CS2 saves it next to a demo it downloads (the .dem.info file, a serialized
+  // CDataGCCStrike15_v2_MatchInfo), so a downloaded demo is like one downloaded in the game.
+  bytes info = 6;
+}
+
+// A part of a history tab, newest first.
+message HistoryPage {
+  string tab = 1;
+  string html = 2; // often without matches: Steam goes back about a week at a time
+  // Everything since here was sent.
+  google.protobuf.Timestamp reached = 3;
+  bool tab_done = 4;
+}
+
+message Failure {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    // The refresh token was refused: the user must log in again.
+    KIND_LOGIN_EXPIRED = 1;
+    // The account is playing a game in another session (CS2 open on the main account): checked
+    // before announcing ourselves as playing CS2, so the user's game is never disturbed.
+    KIND_PLAYING_ELSEWHERE = 2;
+    KIND_STEAM_UNREACHABLE = 3;
+    // The Game Coordinator didn't answer in time or refused the session.
+    KIND_GAME_COORDINATOR = 4;
+    KIND_OTHER = 5;
+  }
+  Kind kind = 1;
+  string message = 2;
+}

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>tfparser-downloader</AssemblyName>
+    <RootNamespace>TfParser.Downloader</RootNamespace>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SteamKit2" Version="4.0.0-beta.2" />
+    <!-- Referenced directly so its source generator (used by GcProtobufModel) is active. -->
+    <PackageReference Include="protobuf-net" Version="3.4.40" />
+    <!-- The daemon protocol, generated from the same .proto as the Go side. -->
+    <PackageReference Include="Google.Protobuf" Version="3.29.3" />
+    <PackageReference Include="Grpc.Tools" Version="2.68.1" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Protobuf Include="../proto/tfparser/download/v1/download.proto" ProtoRoot="../proto" GrpcServices="None" />
+  </ItemGroup>
+
+</Project>
