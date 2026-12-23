@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.1
+
+- Going from round to round in a match no longer flickers.
+- A round's kills fit on one line each: no more names over the table or missing.
+- Duels & trades: it's clear which columns belong to Openings, Trade kills, Traded deaths and Isolated.
+- Players whose name can't be seen show as "(invisible name)" in a match.
+
 ## 0.9.0
 
 The first public version, a beta.
