@@ -1,0 +1,14 @@
+version: v2
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: topfrag.org/tfparser/core/gen
+plugins:
+  # Local plugins only: installed with `go install`, no calls to buf's online service.
+  - local: protoc-gen-go
+    out: ../core/gen
+    opt: paths=source_relative
+  - local: protoc-gen-connect-go
+    out: ../core/gen
+    opt: paths=source_relative

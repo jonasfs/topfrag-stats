@@ -1,0 +1,589 @@
+syntax = "proto3";
+
+package tfparser.v1;
+
+import "google/protobuf/timestamp.proto";
+import "tfparser/v1/common.proto";
+
+// Players: profiles, stats and search.
+service PlayerService {
+  // Profile header: names, avatar, bans.
+  rpc GetPlayer(GetPlayerRequest) returns (GetPlayerResponse);
+  // Aggregate stats over the matches selected by the filter (same filter as ListMatches).
+  rpc GetPlayerStats(GetPlayerStatsRequest) returns (GetPlayerStatsResponse);
+  // "You and them": matches together as teammates and as opponents.
+  rpc GetHeadToHead(GetHeadToHeadRequest) returns (GetHeadToHeadResponse);
+  // Search by any name a player has used, or by SteamID64 or Steam profile URL. With an empty query
+  // and MATCH_COUNT order, this fills the "Who are you?" list in the setup wizard; the UI
+  // refreshes it on the quick scan's progress events.
+  rpc SearchPlayers(SearchPlayersRequest) returns (SearchPlayersResponse);
+  // The profile's Maps tab: per map, the selected matches' results, rounds (overall, as CT and as
+  // T) and the player's averages (same filter as GetPlayerStats). Most matches first.
+  rpc GetMapStats(GetMapStatsRequest) returns (GetMapStatsResponse);
+  // The profile panel's map chart, as CS2's Premier "Most Recent Wins" spider chart:
+  // the player's most recent Premier wins of the current season, per map of the Premier pool.
+  rpc GetMapWinRecord(GetMapWinRecordRequest) returns (GetMapWinRecordResponse);
+  // The profile's Teammates tab: per regular teammate, the selected matches with them on the
+  // player's team, and the solo ones (same filter as GetPlayerStats).
+  rpc GetTeammates(GetTeammatesRequest) returns (GetTeammatesResponse);
+  // Hides a player from someone's regular teammates (or shows them again): for strangers who got
+  // in by chance.
+  rpc SetTeammateHidden(SetTeammateHiddenRequest) returns (SetTeammateHiddenResponse);
+  // The own profile's Banned tab: every player in the library banned after a demo they're in,
+  // whether or not the profile's player is in it. Newest ban first.
+  rpc GetBannedPlayers(GetBannedPlayersRequest) returns (GetBannedPlayersResponse);
+  // A player's avatar, from the daemon's cache of Steam's images: UIs never fetch it from
+  // Steam themselves. NOT_FOUND until the Steam sync has it (players with an avatar_url).
+  rpc GetAvatar(GetAvatarRequest) returns (GetAvatarResponse);
+  // The profile's Weapons section: per gun, how the player does with it against the
+  // library's players with the same gun, the enemy's buy taken into account (same filter as
+  // GetPlayerStats).
+  rpc GetWeaponStats(GetWeaponStatsRequest) returns (GetWeaponStatsResponse);
+  // The Compare tab's fundamentals: counts over the matches the filter selects (with their
+  // demo), the same counts as the Premier tiers'.
+  rpc GetPlayerFundamentals(GetPlayerFundamentalsRequest) returns (GetPlayerFundamentalsResponse);
+  // Every player's fundamentals in the library's Premier matches, by their rating's tier in each
+  // match: <5k, 5–10k, 10–15k, 15–20k, 20–25k, 25k+. Cached until the library changes.
+  rpc GetTierFundamentals(GetTierFundamentalsRequest) returns (GetTierFundamentalsResponse);
+  // Every dated match of the player, with or without its demo, oldest first: the profile's activity
+  // tracker. All of them, whatever the profile's filters.
+  rpc GetActivity(GetActivityRequest) returns (GetActivityResponse);
+}
+
+message GetAvatarRequest {
+  fixed64 steam_id = 1;
+}
+
+message GetAvatarResponse {
+  bytes image = 1;
+  string content_type = 2; // e.g. "image/jpeg"
+}
+
+message GetPlayerRequest {
+  fixed64 steam_id = 1;
+}
+
+message GetPlayerResponse {
+  fixed64 steam_id = 1;
+  string current_name = 2;
+  // Other names seen in the user's demos, most recent first.
+  repeated PastName past_names = 3;
+  string avatar_url = 4; // empty without an API key
+  string profile_url = 5;
+  repeated BanChange ban_history = 6; // oldest first
+  int32 match_count = 7;
+}
+
+// A name a player used, dated by the matches it appears in, e.g. "xXsniperXx (2019–2021)".
+message PastName {
+  string name = 1;
+  google.protobuf.Timestamp first_seen = 2;
+  google.protobuf.Timestamp last_seen = 3;
+  int32 match_count = 4;
+}
+
+// One change in a player's ban status, dated when the daemon noticed it.
+message BanChange {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_VAC_BANNED = 1;
+    KIND_GAME_BANNED = 2;
+    KIND_UNBANNED = 3;
+  }
+  Kind kind = 1;
+  google.protobuf.Timestamp noticed_at = 2;
+}
+
+message GetPlayerStatsRequest {
+  fixed64 steam_id = 1;
+  MatchFilter filter = 2;
+}
+
+// Rates and averages are computed over all rounds and kills in the selected matches
+// (weighted by rounds played), not as an average of per-match values. Matches without their demo
+// count toward matches, wins, losses, ties and win_pct only.
+message GetPlayerStatsResponse {
+  int32 matches = 1;
+  int32 wins = 2;
+  int32 losses = 3;
+  int32 ties = 4;
+  int32 kills = 5;
+  int32 deaths = 6;
+  int32 assists = 7;
+  optional double kd_ratio = 8;
+  optional double hs_pct = 9;
+  optional double adr = 10;
+  optional double win_pct = 11;
+  int32 mvps = 12;
+  // Most recent rank in the selected matches, if any.
+  Rank latest_rank = 13;
+  optional double kast_pct = 14;
+  int32 rounds_played = 15;
+  // Different players banned after playing one of the selected matches with this player,
+  // and in how many of the matches; split by side (one who was both counts in each).
+  int32 banned_players = 16;
+  int32 banned_opponents = 17;
+  int32 banned_teammates = 18;
+  int32 matches_with_banned_players = 19;
+  // The selection's dates, for the window's From and To fields: a period's start to now (or a
+  // date range as given); for recent form, the oldest to the newest of the selected matches; for
+  // all time, the oldest to now. Unset when nothing is selected and there's no period start.
+  DateRange dates = 20;
+  // Counter-strafing over the selected matches' rifle shots (see PlayerMatchStats); unset without
+  // any.
+  optional double counter_strafing_pct = 21;
+  // HS deaths over the selected matches (see PlayerMatchStats); unset without any.
+  optional double hs_deaths_pct = 22;
+  // Round swing per round over the selected matches (see PlayerMatchStats); unset without any.
+  optional double swing_pct = 23;
+  // Trades, flashes and utility over the selected matches (see MatchPlayer); unset without any.
+  TradeUtilityStats trade_utility = 24;
+  // Clutches over the selected matches with their demo: rounds where the player was the last one
+  // alive against 1 to 5 enemies, and how many they won.
+  int32 clutches = 25;
+  int32 clutches_won = 26;
+  // How the Premier rating moved over the selected matches; unset with too few rated matches.
+  RatingChange rating_change = 27;
+  // Aim stats over the selected CS2 matches; unset without encounters.
+  AimStats aim = 28;
+  // Opening duels over the selected matches: the round's first kill between enemies, made or
+  // suffered.
+  int32 opening_kills = 29;
+  int32 opening_deaths = 30;
+  // The selected matches with a Premier rating, oldest first: the rating after each.
+  repeated RatedMatch ratings = 31;
+  // Of matches, the ones without their demo: counted in the results and win_pct, in no
+  // other number here.
+  int32 matches_without_demo = 32;
+}
+
+// A Premier rating after a match.
+message RatedMatch {
+  string match_id = 1;
+  google.protobuf.Timestamp played_at = 2;
+  string map = 3;
+  MatchResult result = 4;
+  int32 rating = 5;
+  // Unset when the demo lacks it.
+  optional int32 change = 6;
+}
+
+// How the Premier rating moved over the selected matches.
+message RatingChange {
+  enum Basis {
+    BASIS_UNSPECIFIED = 0;
+    // The selection has every rated match the library knows between its first and its last: `change`
+    // is `to` less `from`, the rating before the first match.
+    BASIS_BEFORE = 1;
+    // The same, when the first match is the player's first rated one of its season: `from` is the
+    // rating they finished an earlier season with (from_season, at from_at).
+    BASIS_SEASON_END = 2;
+    // The same, when nothing tells the rating before the first match: `from` is the one after it.
+    BASIS_FIRST_MATCH = 3;
+    // The filters leave out rated matches in between (a map, a teammate): `change` is the selected
+    // matches' own changes added up; `from` and `to` are unset.
+    BASIS_ADDED_UP = 4;
+  }
+  Basis basis = 6;
+  int32 change = 7;
+  int32 from = 1;
+  int32 to = 2;
+  // The matches whose changes are in `change`.
+  int32 matches = 3;
+  // When the first and the last selected rated match were played.
+  google.protobuf.Timestamp since = 4;
+  google.protobuf.Timestamp until = 8;
+  // BASIS_SEASON_END: when the match behind `from` was played, and its season's number.
+  google.protobuf.Timestamp from_at = 5;
+  int32 from_season = 9;
+}
+
+message GetHeadToHeadRequest {
+  fixed64 steam_id = 1;
+  fixed64 other_steam_id = 2;
+  // Same filter as the rest of the profile.
+  MatchFilter filter = 3;
+}
+
+// Wins, losses and ties are from steam_id's point of view and add up to the match counts.
+message GetHeadToHeadResponse {
+  int32 matches_as_teammates = 1;
+  int32 wins_as_teammates = 2;
+  int32 matches_as_opponents = 3;
+  int32 wins_as_opponents = 4;
+  int32 ties_as_teammates = 5;
+  int32 ties_as_opponents = 6;
+}
+
+message SearchPlayersRequest {
+  // A name, a SteamID64, or a profile URL. steamcommunity.com/profiles/<id> works offline;
+  // custom /id/<name> URLs are resolved through the Steam API and need an API key.
+  string query = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+  enum Order {
+    ORDER_UNSPECIFIED = 0; // best name match first
+    ORDER_MATCH_COUNT = 1; // most matches first
+  }
+  Order order = 4;
+}
+
+message SearchPlayersResponse {
+  repeated PlayerSummary players = 1;
+  string next_page_token = 2;
+}
+
+message PlayerSummary {
+  fixed64 steam_id = 1;
+  string current_name = 2;
+  // The past name that matched the query, if it wasn't the current one.
+  string matched_name = 3;
+  string avatar_url = 4;
+  int32 match_count = 5;
+  bool banned = 6; // VAC or game banned
+  bool vac_banned = 7;
+}
+
+message GetMapStatsRequest {
+  fixed64 steam_id = 1;
+  MatchFilter filter = 2;
+}
+
+message GetMapStatsResponse {
+  repeated MapStats maps = 1;
+}
+
+// One map's results from the player's side. Rounds are the counted ones: restored rounds
+// and rounds before a recording started don't count. Matches without their demo have no map and
+// aren't included.
+message MapStats {
+  string map = 1;
+  int32 matches = 2;
+  int32 wins = 3;
+  int32 losses = 4;
+  int32 ties = 5;
+  int32 rounds_won = 6;
+  int32 rounds_lost = 7;
+  // Unset when there's nothing to divide by.
+  optional double win_pct = 8;
+  optional double round_win_pct = 9;
+  // The counted rounds by the player's side, and the win rate on each; unset without rounds there.
+  int32 ct_rounds_won = 10;
+  int32 ct_rounds_lost = 11;
+  int32 t_rounds_won = 12;
+  int32 t_rounds_lost = 13;
+  optional double ct_round_win_pct = 14;
+  optional double t_round_win_pct = 15;
+  // The player's averages over these matches, as GetPlayerStats's; unset without rounds played.
+  optional double kd_ratio = 16;
+  optional double adr = 17;
+  optional double hs_pct = 18;
+  optional double kast_pct = 19;
+  optional double swing_pct = 20;
+  // The Premier rating changes of these matches added up, and how many have one; unset without.
+  optional int32 rating_change = 21;
+  int32 rating_changes = 22;
+  // Of matches, the ones without their demo: in the results and rounds, not in the sides or the
+  // averages.
+  int32 matches_without_demo = 23;
+}
+
+message GetMapWinRecordRequest {
+  fixed64 steam_id = 1;
+}
+
+message GetMapWinRecordResponse {
+  // The current Premier season's number; 0 before season one.
+  int32 season = 1;
+  // The player has a Premier rating in a match of this season. Without one, the chart is drawn
+  // empty with a message: CS2 shows it once the player is rated.
+  bool rated = 2;
+  // One spoke per map of the Premier pool as the library knows it (the maps of its recent Premier
+  // matches, at most 7), sorted by map name, with the player's wins there among the most recent
+  // ones. Empty when the library has no Premier match.
+  repeated MapWins maps = 3;
+  // How many recent wins are counted, at most `window`: the chart's title ("Most Recent 8 Wins").
+  int32 wins = 4;
+  // The most recent wins counted (CS2's window). Wins without their demo have no map and aren't
+  // counted.
+  int32 window = 5;
+}
+
+message MapWins {
+  string map = 1;
+  int32 wins = 2;
+}
+
+message GetTeammatesRequest {
+  fixed64 steam_id = 1;
+  MatchFilter filter = 2;
+}
+
+// Regular teammates are the player's Steam friends who've been on their team, when the friends
+// list could be read (with an API key, the list not private); otherwise anyone on their team in 5
+// or more matches. Hidden players are left out.
+message GetTeammatesResponse {
+  enum Source {
+    SOURCE_UNSPECIFIED = 0;
+    SOURCE_STEAM_FRIENDS = 1;
+    SOURCE_MATCH_HISTORY = 2;
+  }
+  Source source = 1;
+  // Set when the source is the match history because the friends list is private.
+  bool friends_list_private = 2;
+  // Most matches together first.
+  repeated TeammateStats teammates = 3;
+  // The matches with none of them on the player's team.
+  TeammateStats solo = 4;
+  repeated PlayerSummary hidden = 5;
+}
+
+// The player's results in the selected matches with this teammate on their team; the player's own
+// K/D and ADR there. Rounds are the counted ones.
+message TeammateStats {
+  PlayerSummary teammate = 1; // unset for the solo row
+  int32 matches = 2;
+  int32 wins = 3;
+  int32 losses = 4;
+  int32 ties = 5;
+  int32 rounds_won = 6;
+  int32 rounds_lost = 7;
+  optional double win_pct = 8;
+  optional double round_win_pct = 9;
+  optional double kd_ratio = 10;
+  optional double adr = 11;
+  // Of matches, the ones without their demo: not in kd_ratio and adr.
+  int32 matches_without_demo = 12;
+}
+
+message SetTeammateHiddenRequest {
+  fixed64 steam_id = 1; // whose teammates
+  fixed64 teammate_steam_id = 2;
+  bool hidden = 3;
+}
+
+message SetTeammateHiddenResponse {}
+
+message GetBannedPlayersRequest {
+  // The profile's player: left out of the list (their own ban doesn't count).
+  fixed64 steam_id = 1;
+  // Period, maps, sources and modes select the demos looked at, from every demo in the library.
+  // Filters defined from the player's side (played with, played against, solo queue, recent form)
+  // keep to the player's own matches. Matches without their demo have no roster and are left out.
+  MatchFilter filter = 2;
+}
+
+message GetBannedPlayersResponse {
+  repeated BannedPlayer players = 1;
+  // How the ban checks are doing, over the whole library.
+  BanSyncStatus sync = 2;
+}
+
+// The Steam sync's ban checks.
+message BanSyncStatus {
+  int32 players = 1; // in the library
+  int32 checked = 2; // checked at least once
+  google.protobuf.Timestamp last_check = 3; // unset before the first
+  // New game bans not yet 30 days old: they may be cooldowns, so they don't show yet.
+  int32 waiting_game_bans = 4;
+  // Why no checks run now, or STOPPED_UNSPECIFIED while they do.
+  Stopped stopped = 5;
+  enum Stopped {
+    STOPPED_UNSPECIFIED = 0;
+    STOPPED_NO_KEY = 1;
+    STOPPED_OFFLINE = 2;
+    STOPPED_KEY_REFUSED = 3;
+    STOPPED_UNREACHABLE = 4; // retried every minute
+  }
+}
+
+// A player banned after the last of the selected demos they're in.
+message BannedPlayer {
+  PlayerSummary player = 1;
+  // When the current ban was first noticed: for players last seen over 14 days ago, up to a
+  // day after Steam issued it.
+  google.protobuf.Timestamp banned_at = 2;
+  bool vac = 3; // a VAC ban, otherwise a game ban
+  // Their last selected demo before the ban; time to ban is banned_at minus this.
+  google.protobuf.Timestamp last_seen = 4;
+  // Their selected demos before the ban.
+  int32 matches = 5;
+  // Set when matches is 1: that match, which a click opens instead of the profile.
+  string only_match_id = 6;
+}
+
+message GetWeaponStatsRequest {
+  fixed64 steam_id = 1;
+  MatchFilter filter = 2;
+}
+
+message GetWeaponStatsResponse {
+  // Every gun the player had, fired or died holding in the selected matches, most rounds first.
+  repeated WeaponStats weapons = 1;
+  // Selected matches parsed before parser 8 (or without damage events): left out until they're
+  // reparsed.
+  int32 matches_left_out = 2;
+}
+
+// One gun's stats for a player. Only matches parsed by parser 8 on count. A round counts
+// for a gun when the player had it after the buy period, fired it or died holding it; a pistol
+// carried next to a primary gun only when fired or held at death.
+message WeaponStats {
+  // CS2 icon name (e.g. "ak47", "m4a1" for the M4A4, "m4a1_silencer").
+  string weapon = 1;
+  int32 rounds = 2;
+  // Rounds against an enemy full buy.
+  int32 full_buy_rounds = 3;
+  int32 kills = 4;
+  // The headline: damage per round against expected, in percent (+12 for 12% above). Unset
+  // without an expectation.
+  optional double rating_pct = 5;
+  WeaponRate kills_per_round = 6;
+  WeaponRate damage_per_round = 7;
+  // Shots that hit an enemy ÷ shots, in percent; a shotgun blast hits once however many pellets do.
+  WeaponRate accuracy_pct = 8;
+  // Headshot kills ÷ kills, in percent.
+  WeaponRate headshot_pct = 9;
+  WeaponRate opening_kills_per_round = 10;
+  // Opening deaths with the gun in hand, per round.
+  WeaponRate opening_deaths_per_round = 11;
+  // Deaths with the gun in hand, per round.
+  WeaponRate deaths_per_round = 12;
+  // First shots with an enemy in view fired on the ground below 34% of the gun's max speed,
+  // in percent.
+  WeaponRate stopping_pct = 13;
+  // Round swing per round in the gun's rounds, in percent.
+  WeaponRate swing_pct = 14;
+}
+
+// A rate for one gun. "Expected" is the library's players with the same gun, weighted by this
+// player's own mix of enemy buys (pistol, eco, force, full): kills on ecos are set against what
+// everyone does against ecos. Values are unset when there's nothing to divide by.
+message WeaponRate {
+  optional double value = 1;
+  optional double expected = 2;
+  // value against expected in percent: +12 for 12% above.
+  optional double vs_expected_pct = 3;
+  // Against enemy full buys only.
+  optional double full_buy = 4;
+  optional double full_buy_expected = 5;
+  // What value and full_buy are over: rounds, shots, kills or first shots.
+  int32 sample = 6;
+  int32 full_buy_sample = 7;
+}
+
+message GetPlayerFundamentalsRequest {
+  fixed64 steam_id = 1;
+  MatchFilter filter = 2;
+}
+
+message GetPlayerFundamentalsResponse {
+  Fundamentals fundamentals = 1;
+}
+
+message GetTierFundamentalsRequest {}
+
+message GetTierFundamentalsResponse {
+  // Lowest first.
+  repeated TierFundamentals tiers = 1;
+}
+
+message TierFundamentals {
+  int32 min_rating = 1;
+  int32 max_rating = 2; // 0: no top
+  // Different players and matches behind the counts.
+  int32 players = 3;
+  int32 matches = 4;
+  Fundamentals fundamentals = 5;
+}
+
+// Counts over counted rounds; the UI makes the rates.
+message Fundamentals {
+  int32 rounds = 1;
+  SideFundamentals ct = 2;
+  SideFundamentals t = 3;
+  // Rounds the player's team won after their opening kill, and after their opening death.
+  int32 opening_kill_wins = 4;
+  int32 opening_death_wins = 5;
+  int32 enemies_flashed = 6;
+  int32 teammates_flashed = 7;
+  int64 enemy_blind_ms = 8;
+  reserved 9; // flash kills in old versions
+  int32 utility_assists = 31; // as in TradeUtilityStats
+  // Rounds with trade data, and in them: trade kills, missed trade chances, those attempted,
+  // deaths and traded deaths.
+  int32 trade_rounds = 10;
+  int32 trade_kills = 11;
+  int32 missed_trades = 12;
+  int32 missed_trades_attempted = 13;
+  int32 trade_deaths = 14;
+  int32 traded_deaths = 15;
+  // Rounds with 2, 3, 4 and 5 kills.
+  repeated int32 multi_kills = 16;
+  // 1v1 to 1v5.
+  repeated int32 clutches = 17;
+  repeated int32 clutches_won = 18;
+  int32 flashbangs = 19;
+  int32 smokes = 20;
+  int32 he_grenades = 21;
+  int32 fire_grenades = 22; // molotovs and incendiaries
+  int32 decoys = 23;
+  // Rounds with utility data, and in them: HE and fire damage, grenades held at death.
+  int32 utility_rounds = 24;
+  int32 he_damage = 25;
+  int32 fire_damage = 26;
+  int32 unused_utility = 27;
+  // Aim stats over the CS2 demos; unset without encounters.
+  AimStats aim = 28;
+  // In the rounds with utility data: teammates killed while still blind from the player's flash.
+  int32 team_flash_deaths = 29;
+  // In the rounds with trade data: deaths with teammates alive but none near enough the killer to
+  // trade (roundstats' UntradeableDeaths).
+  int32 untradeable_deaths = 30;
+}
+
+message SideFundamentals {
+  int32 rounds = 1;
+  int32 kills = 2;
+  int32 deaths = 3;
+  int32 damage = 4;
+  int32 survived = 5;
+  int32 opening_kills = 6;
+  int32 opening_deaths = 7;
+  // As Fundamentals' trade counts, on this side: rounds with trade data, and in them trade kills,
+  // missed trades, deaths and untradeable deaths.
+  int32 trade_rounds = 8;
+  int32 trade_kills = 9;
+  int32 missed_trades = 10;
+  int32 trade_deaths = 11;
+  int32 untradeable_deaths = 12;
+  // As Fundamentals' flash counts, on this side: flashbangs thrown, enemies and teammates flashed,
+  // rounds with utility data and in them teammates killed blind from the flash.
+  int32 flashbangs = 13;
+  int32 enemies_flashed = 14;
+  int32 teammates_flashed = 15;
+  int32 utility_rounds = 16;
+  reserved 17; // flash kills in old versions
+  int32 team_flash_deaths = 18;
+  // Rounds that count for KAST: a kill, an assist, survived or traded.
+  int32 kast_rounds = 19;
+  // Flashbangs, HE and fire grenades thrown, and in the rounds with utility data the teammates'
+  // kills they set up (TradeUtilityStats' utility_assists).
+  int32 utility_thrown = 20;
+  int32 utility_assists = 21;
+}
+
+message GetActivityRequest {
+  fixed64 steam_id = 1;
+}
+
+message GetActivityResponse {
+  repeated ActivityMatch matches = 1;
+}
+
+message ActivityMatch {
+  google.protobuf.Timestamp played_at = 1;
+  MatchResult result = 2;
+  // The calendar shows both games by default and can narrow to one.
+  Game game = 3;
+}

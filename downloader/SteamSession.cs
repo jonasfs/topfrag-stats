@@ -88,7 +88,7 @@ sealed class SteamSession : IDisposable
     {
         var authSession = await client.Authentication.BeginAuthSessionViaQRAsync(new AuthSessionDetails
         {
-            DeviceFriendlyName = "TFParser",
+            DeviceFriendlyName = "TopFrag Stats",
         });
         authSession.ChallengeURLChanged = () => challenge(authSession.ChallengeURL);
         challenge(authSession.ChallengeURL);

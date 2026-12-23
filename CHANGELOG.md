@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.2
+
+- TFParser is now called TopFrag Stats. Your stats, settings and Steam login stay as they are.
+- It's open source, under the GNU GPL version 3: github.com/jonasfs/topfrag-stats
+
 ## 0.9.1
 
 - Going from round to round in a match no longer flickers.

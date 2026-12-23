@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- TopFrag Stats' icon: the TopFrag "TF", bold and slanted, red T and orange F on black (D-style
+       "TopFrag logo"). Drawn from the description; replace with the original logo when there's a
+       vector of it. ui/examples/make_icon.rs turns it into tfparser.ico and tfparser-256.png. -->
+  <rect width="256" height="256" rx="44" fill="#0b0d10"/>
+  <g transform="translate(128 128) skewX(-12) translate(-128 -128)">
+    <path fill="#e01b1b" d="M24 58H122V96H92V198H54V96H24Z"/>
+    <path fill="#ff7a00" d="M136 58H234V96H174V112H216V148H174V198H136Z"/>
+  </g>
+</svg>

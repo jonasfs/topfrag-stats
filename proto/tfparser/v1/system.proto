@@ -1,0 +1,409 @@
+syntax = "proto3";
+
+package tfparser.v1;
+
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+// The daemon itself: status, settings, live events, backups.
+service SystemService {
+  rpc GetStatus(GetStatusRequest) returns (GetStatusResponse);
+  rpc GetSettings(GetSettingsRequest) returns (GetSettingsResponse);
+  // Updates only the fields named in the mask.
+  rpc UpdateSettings(UpdateSettingsRequest) returns (UpdateSettingsResponse);
+  rpc PauseBackgroundWork(PauseBackgroundWorkRequest) returns (PauseBackgroundWorkResponse);
+  // [Parse now]: parse while CS runs, until CS closes.
+  rpc BypassGamePause(BypassGamePauseRequest) returns (BypassGamePauseResponse);
+  rpc ResumeBackgroundWork(ResumeBackgroundWorkRequest) returns (ResumeBackgroundWorkResponse);
+  // One stream per UI with everything that changes while it's open. Missed events are not
+  // replayed: after reconnecting, the UI refetches whatever is on screen.
+  rpc WatchEvents(WatchEventsRequest) returns (stream WatchEventsResponse);
+  rpc ListBackups(ListBackupsRequest) returns (ListBackupsResponse);
+  rpc CreateBackup(CreateBackupRequest) returns (CreateBackupResponse);
+  // Backs up the current database first; refuses backups from newer versions. After
+  // responding, the daemon restarts so every UI reconnects and refetches; nothing stale stays in memory.
+  rpc RestoreBackup(RestoreBackupRequest) returns (RestoreBackupResponse);
+  // Quits the daemon.
+  rpc Shutdown(ShutdownRequest) returns (ShutdownResponse);
+  // Adds a UI's error to the debug file (TopFragStats-debug.log in the data folder), which users send
+  // when they report a problem. Nothing is sent anywhere automatically.
+  rpc ReportError(ReportErrorRequest) returns (ReportErrorResponse);
+  // Asks the open window to come to the front: TopFrag Stats opened again while its window is open shows
+  // that one instead of a second window. Sent to UIs as a ShowWindow event.
+  rpc ShowWindow(ShowWindowRequest) returns (ShowWindowResponse);
+  // Looks for a new version now; the daemon also does daily.
+  rpc CheckForUpdate(CheckForUpdateRequest) returns (CheckForUpdateResponse);
+  // Downloads the new version, checks it and runs its installer, which closes TopFrag Stats and opens it
+  // again. Goes on in the background: UpdateStatus says how far it is.
+  rpc InstallUpdate(InstallUpdateRequest) returns (InstallUpdateResponse);
+}
+
+message GetStatusRequest {}
+
+message GetStatusResponse {
+  string version = 1;
+  bool background_paused = 2;
+  // Set while a live CS2 match is detected via GSI (background work pauses).
+  bool in_live_match = 3;
+  SteamConnection steam = 4;
+  int32 queued_jobs = 5;
+  // Set during a timed pause.
+  google.protobuf.Timestamp paused_until = 6;
+  GameStatus game = 7;
+  DownloadsStatus downloads = 8;
+  // The debug file's full path, for "Show debug file".
+  string debug_file = 9;
+  // Set while Steam's match history is read: "Getting Steam history… Mar 2021".
+  SteamHistoryStatus steam_history = 10;
+  // Unset when this build doesn't look for updates.
+  UpdateStatus update = 11;
+}
+
+// New versions of TopFrag Stats.
+message UpdateStatus {
+  enum State {
+    STATE_UNSPECIFIED = 0; // not checked yet
+    STATE_UP_TO_DATE = 1;
+    STATE_AVAILABLE = 2;
+    STATE_DOWNLOADING = 3;
+    // The installer runs: it closes TopFrag Stats any moment.
+    STATE_INSTALLING = 4;
+  }
+  State state = 1;
+  string version = 2; // the new one
+  string notes = 3; // what's new, plain text
+  int32 percent = 4; // while downloading
+  string error = 5; // why the last try to update failed, for the user
+  google.protobuf.Timestamp last_checked = 6;
+  // This copy was installed by the installer; others are updated by hand from page_url.
+  bool can_install = 7;
+  string page_url = 8;
+}
+
+message CheckForUpdateRequest {}
+
+message CheckForUpdateResponse {
+  UpdateStatus update = 1;
+}
+
+message InstallUpdateRequest {}
+
+message InstallUpdateResponse {}
+
+message SteamHistoryStatus {
+  // How far back it is in the mode being read, to about a month; unset at the start.
+  google.protobuf.Timestamp reached = 1;
+}
+
+// Automatic downloads. The UI shows the hints from these fields.
+message DownloadsStatus {
+  // Matches whose demo failed to download several times: "1 match couldn't be downloaded.
+  // Download it in CS2." They're retried every few hours while Valve keeps the demo.
+  int32 failed = 1;
+  // New matches wait because the download account plays CS2, shown only while there are some:
+  // "1 new match is waiting to download. Downloads resume when you close CS2."
+  bool waiting_for_cs2_to_close = 2;
+  int32 waiting_matches = 3;
+  // The download account is one of the linked accounts, i.e. the user's own: the banner adds
+  // "because the download account is the one you're playing on. [Set up a secondary account]".
+  bool download_account_is_linked = 4;
+  // A sync is asking Steam and the Game Coordinator for new matches: "Checking for new matches…".
+  bool checking = 5;
+  // While a demo downloads: "Downloading demo 1 of 2… 45%". The index counts from 1 (0: none
+  // downloading); the percent is unset while Valve hasn't said the demo's size.
+  int32 downloading_index = 6;
+  int32 downloading_count = 7;
+  optional int32 downloading_percent = 8;
+  // When a check last reached Steam, for "Last checked 23:10"; unset before the first one.
+  google.protobuf.Timestamp last_checked = 9;
+}
+
+// CS and how parsing waits for it. The UI shows the hints from these fields.
+message GameStatus {
+  bool running = 1;
+  ParsePause parse_pause = 2;
+  // Demos held back by the pause: new ones (only during a match, or without GSI) and reparses.
+  int32 held_new = 3;
+  int32 held_reparses = 4;
+  // [Parse now] was chosen for this game session, or pausing is off in settings.
+  bool bypassed = 5;
+  GameIntegration integration = 6;
+}
+
+enum ParsePause {
+  PARSE_PAUSE_UNSPECIFIED = 0; // not paused
+  // A match is on: "Paused during your match. Parsing resumes when the match ends."
+  PARSE_PAUSE_LIVE_MATCH = 1;
+  // CS runs, but without GSI a match can't be told from the menu: nothing starts.
+  PARSE_PAUSE_CS_RUNNING_NO_GSI = 2;
+  // CS is in the menu: new matches are parsed, reparses wait until CS closes.
+  PARSE_PAUSE_REPARSES_WAIT = 3;
+}
+
+// The GSI config's state, for the setup wizard and Advanced settings.
+message GameIntegration {
+  enum State {
+    STATE_UNSPECIFIED = 0;
+    // The user hasn't agreed to it (yet): settings offer [Set up].
+    STATE_OFF = 1;
+    STATE_OK = 2;
+    // Written while CS2 was running: takes effect the next time CS2 starts.
+    STATE_RESTART_CS2 = 3;
+    // No CS2 install found: the user can pick the folder (Settings.cs2_folder).
+    STATE_CS2_NOT_FOUND = 4;
+    STATE_WRITE_FAILED = 5;
+  }
+  State state = 1;
+  string cs2_folder = 2; // the game/csgo folder in use
+  string error = 3;
+  // GSI events are arriving.
+  bool receiving_events = 4;
+}
+
+message SteamConnection {
+  enum State {
+    STATE_UNSPECIFIED = 0;
+    STATE_OK = 1;
+    STATE_NOT_CONFIGURED = 2;
+    STATE_UNREACHABLE = 3;
+    STATE_API_KEY_INVALID = 4;
+    STATE_LOGIN_EXPIRED = 5;
+    // Offline mode is on: no network requests at all, by the user's choice.
+    STATE_OFFLINE_MODE = 6;
+  }
+  State state = 1;
+  // When the current state began, e.g. "unreachable since 2h".
+  google.protobuf.Timestamp since = 2;
+}
+
+message Settings {
+  fixed64 viewing_as_steam_id = 1;
+  string download_folder = 2;
+  string cs2_folder = 3;
+  NotificationSettings notifications = 4;
+  bool start_at_login = 5;
+  int32 port = 6;
+  BackupSettings backup = 7;
+  // No network requests at all: no Steam sync, no downloads, no update checks.
+  bool offline_mode = 8;
+  // Demos parsed at once, 1 to 4; 0 is Auto, chosen from the PC's threads and memory.
+  int32 parse_workers = 9;
+  // The user agreed to the GSI config in CS2's cfg folder: the daemon creates it, keeps it
+  // current, and removes it when this is turned off.
+  bool game_integration = 10;
+  // "Pause parsing while CS is running" turned off: parse as if CS were closed.
+  bool parse_while_cs_running = 11;
+  // The first close of the window explained that TopFrag Stats keeps running in the background.
+  bool close_explained = 12;
+  // The profile's summary above the match list is folded to one line.
+  bool profile_summary_collapsed = 13;
+}
+
+message NotificationSettings {
+  bool new_bans = 1;
+  bool stats_ready = 2;
+  bool update_available = 3;
+}
+
+message BackupSettings {
+  string folder = 1;
+  int32 interval_days = 2;
+  int32 keep_count = 3;
+}
+
+message BypassGamePauseRequest {}
+
+message BypassGamePauseResponse {}
+
+message GetSettingsRequest {}
+
+message GetSettingsResponse {
+  Settings settings = 1;
+}
+
+message UpdateSettingsRequest {
+  Settings settings = 1;
+  google.protobuf.FieldMask update_mask = 2;
+}
+
+message UpdateSettingsResponse {
+  Settings settings = 1;
+}
+
+// UIs offer a timed pause as the default choice (e.g. 1 hour), with "until I resume" also available.
+message PauseBackgroundWorkRequest {
+  // When background work resumes by itself. Unset means paused until resumed by hand; the daemon
+  // then sends a daily reminder notification while paused.
+  google.protobuf.Timestamp resume_at = 1;
+}
+
+message PauseBackgroundWorkResponse {}
+
+message ResumeBackgroundWorkRequest {}
+
+message ResumeBackgroundWorkResponse {}
+
+message WatchEventsRequest {}
+
+// Events only say what changed; the UI refetches with the normal calls.
+message WatchEventsResponse {
+  google.protobuf.Timestamp time = 1;
+  oneof event {
+    JobProgress job_progress = 2;
+    MatchChanged match_changed = 3;
+    PlayerChanged player_changed = 4;
+    GetStatusResponse status_changed = 5;
+    Notification notification = 6;
+    ShowWindow show_window = 7;
+    Quitting quitting = 8;
+    StatsChanged stats_changed = 9;
+  }
+}
+
+// The native window should come to the front.
+message ShowWindow {
+  // The screen to open, e.g. a clicked notification's; unset: just come to the front.
+  OpenTarget open = 1;
+}
+
+// A screen the window can open from outside, e.g. a notification's.
+message OpenTarget {
+  oneof target {
+    string match_id = 1;
+    fixed64 steam_id = 2;
+    SettingsSection settings_section = 3;
+  }
+}
+
+// TopFrag Stats is quitting (Shutdown, e.g. Quit in the tray): an open window closes too, rather than
+// start the service again.
+message Quitting {}
+
+message JobProgress {
+  string job_id = 1;
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_IMPORT = 1;
+    KIND_PARSE = 2;
+    KIND_REPARSE = 3;
+    KIND_DOWNLOAD = 4;
+    KIND_STEAM_SYNC = 5;
+    KIND_BACKUP = 6;
+    // Reads only the players from each demo, for the setup wizard.
+    KIND_QUICK_SCAN = 7;
+  }
+  Kind kind = 2;
+  int32 done = 3;
+  int32 total = 4;
+  bool finished = 5;
+  string error = 6;
+}
+
+message MatchChanged {
+  string match_id = 1;
+  bool added = 2;
+}
+
+// Stats derived from many matches were computed again, e.g. round swing after the daemon refitted
+// its model: UIs refetch what they show.
+message StatsChanged {}
+
+message PlayerChanged {
+  fixed64 steam_id = 1;
+}
+
+// Mirrors an OS notification sent by the daemon, so an open UI can show it too.
+message Notification {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_STATS_READY = 1;
+    KIND_PLAYER_BANNED = 2;
+    KIND_UPDATE_AVAILABLE = 3;
+    KIND_DOWNLOAD_FAILED = 4;
+    // Automatic downloads stopped for a linked account (e.g. auth code invalid). Sent once when it
+    // stops, not repeatedly.
+    KIND_DOWNLOADS_STOPPED = 5;
+    // Background work has been paused indefinitely for a while, with N demos waiting.
+    KIND_PAUSE_REMINDER = 6;
+  }
+  Kind kind = 1;
+  string title = 2;
+  string body = 3;
+  // What to open when clicked.
+  oneof target {
+    string match_id = 4;
+    fixed64 steam_id = 5;
+    SettingsSection settings_section = 6;
+  }
+}
+
+// A part of the settings screen a notification can open.
+enum SettingsSection {
+  SETTINGS_SECTION_UNSPECIFIED = 0;
+  SETTINGS_SECTION_STEAM = 1;
+  SETTINGS_SECTION_DEMOS = 2;
+  SETTINGS_SECTION_BACKUP = 3;
+  SETTINGS_SECTION_ABOUT = 4;
+}
+
+message Backup {
+  string id = 1;
+  string path = 2;
+  google.protobuf.Timestamp created_at = 3;
+  int64 size_bytes = 4;
+  string app_version = 5;
+  // Made by the schedule: only these are deleted to keep `keep_count`; backups made with
+  // "Back up now" or before a restore stay until the user deletes them.
+  bool automatic = 6;
+}
+
+message ListBackupsRequest {}
+
+message ListBackupsResponse {
+  repeated Backup backups = 1;
+  // Why the last automatic backup failed, until one succeeds: "Last automatic backup failed: …".
+  string automatic_error = 2;
+}
+
+message CreateBackupRequest {}
+
+message CreateBackupResponse {
+  Backup backup = 1;
+}
+
+message RestoreBackupRequest {
+  oneof source {
+    string backup_id = 1;
+    // A backup file from elsewhere, e.g. in the setup wizard on a new PC.
+    string path = 2;
+  }
+}
+
+message RestoreBackupResponse {
+  // The automatic backup made before restoring.
+  Backup previous = 1;
+}
+
+message ShutdownRequest {}
+
+message ShutdownResponse {}
+
+message ShowWindowRequest {
+  OpenTarget open = 1;
+}
+
+message ShowWindowResponse {}
+
+message ReportErrorRequest {
+  // Which UI, e.g. "window".
+  string component = 1;
+  // What it was doing, e.g. "loading the match list".
+  string doing = 2;
+  string message = 3;
+  // A stack trace or other context.
+  string details = 4;
+  // The UI's version.
+  string version = 5;
+}
+
+message ReportErrorResponse {}

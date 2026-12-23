@@ -15,7 +15,7 @@ namespace TfParser.Downloader;
 sealed partial class HistorySite : IDisposable
 {
     static readonly Uri Community = new("https://steamcommunity.com");
-    // Between requests, so Steam isn't hammered: no limit was seen at this pace (2026-12-22).
+    // Between requests, so Steam isn't hammered: no limit was seen at this pace.
     static readonly TimeSpan Pace = TimeSpan.FromSeconds(1.5);
 
     readonly HttpClient http;

@@ -1,0 +1,221 @@
+syntax = "proto3";
+
+package tfparser.v1;
+
+import "google/protobuf/timestamp.proto";
+import "tfparser/v1/common.proto";
+
+// Steam integration: API key, linked accounts, Game Coordinator login.
+// Secrets go in and are never returned.
+service SteamService {
+  // Validates the key with a test request before storing it. If Steam is unreachable, the key is
+  // stored as UNVERIFIED and checked later; an INVALID key is not stored.
+  rpc SetApiKey(SetApiKeyRequest) returns (SetApiKeyResponse);
+  rpc ClearApiKey(ClearApiKeyRequest) returns (ClearApiKeyResponse);
+  rpc GetApiKeyStatus(GetApiKeyStatusRequest) returns (GetApiKeyStatusResponse);
+
+  // Accounts whose matches are downloaded automatically, independent of "Viewing as".
+  rpc ListLinkedAccounts(ListLinkedAccountsRequest) returns (ListLinkedAccountsResponse);
+  rpc LinkAccount(LinkAccountRequest) returns (LinkAccountResponse);
+  rpc UnlinkAccount(UnlinkAccountRequest) returns (UnlinkAccountResponse);
+
+  // Logs the downloader's Steam account in, by QR code (the default) or username and password.
+  // Streams what the UI should show (QR codes as Steam refreshes them, Steam Guard prompts), then
+  // the result.
+  rpc StartGameCoordinatorLogin(StartGameCoordinatorLoginRequest) returns (stream StartGameCoordinatorLoginResponse);
+  // Answers a Steam Guard code prompt from an ongoing password login.
+  rpc SubmitSteamGuardCode(SubmitSteamGuardCodeRequest) returns (SubmitSteamGuardCodeResponse);
+  rpc GetGameCoordinatorLogin(GetGameCoordinatorLoginRequest) returns (GetGameCoordinatorLoginResponse);
+  rpc LogOutGameCoordinator(LogOutGameCoordinatorRequest) returns (LogOutGameCoordinatorResponse);
+
+  // Matches from Steam's own match history, without demos: read with the downloader's login,
+  // in the background (follow it with GetSteamHistory). The first time takes about half an hour,
+  // later ones read only what's new. A MatchChanged event says when there's something to show.
+  rpc StartSteamHistory(StartSteamHistoryRequest) returns (StartSteamHistoryResponse);
+  rpc StopSteamHistory(StopSteamHistoryRequest) returns (StopSteamHistoryResponse);
+  rpc GetSteamHistory(GetSteamHistoryRequest) returns (GetSteamHistoryResponse);
+  // The same from a page saved in the browser, for a login of another account. INVALID_ARGUMENT
+  // without any match in it.
+  rpc ImportSteamHistoryPage(ImportSteamHistoryPageRequest) returns (ImportSteamHistoryPageResponse);
+}
+
+message StartSteamHistoryRequest {}
+
+message StartSteamHistoryResponse {}
+
+message StopSteamHistoryRequest {}
+
+message StopSteamHistoryResponse {}
+
+message GetSteamHistoryRequest {}
+
+message GetSteamHistoryResponse {
+  enum Access {
+    ACCESS_UNSPECIFIED = 0;
+    ACCESS_READY = 1;
+    ACCESS_NO_LOGIN = 2;
+    // The login is neither the "Viewing as" player's nor a linked account's: Steam would show the
+    // history of someone else.
+    ACCESS_OTHER_ACCOUNT = 3;
+  }
+  Access access = 1;
+  bool running = 2;
+  // Of the running or the last import since the daemon started.
+  SteamHistoryResult result = 3;
+  // While running: the mode being read, and how far back it is.
+  GameMode mode = 4;
+  google.protobuf.Timestamp reached = 5;
+  // Why the last one stopped early; empty when it didn't.
+  string failed = 6;
+  // When an import last finished, kept over restarts.
+  google.protobuf.Timestamp last_finished_at = 7;
+}
+
+message SteamHistoryResult {
+  int32 matches = 1; // read
+  int32 added = 2; // new to the library
+  int32 dated = 3; // demos with a guessed date that got Steam's
+}
+
+message ImportSteamHistoryPageRequest {
+  bytes page = 1; // HTML
+}
+
+message ImportSteamHistoryPageResponse {
+  SteamHistoryResult result = 1;
+}
+
+enum CredentialStatus {
+  CREDENTIAL_STATUS_UNSPECIFIED = 0;
+  CREDENTIAL_STATUS_NOT_SET = 1;
+  CREDENTIAL_STATUS_WORKING = 2;
+  CREDENTIAL_STATUS_INVALID = 3;
+  // Set, but couldn't be checked because Steam is unreachable.
+  CREDENTIAL_STATUS_UNVERIFIED = 4;
+}
+
+message SetApiKeyRequest {
+  string api_key = 1;
+}
+
+message SetApiKeyResponse {
+  CredentialStatus status = 1;
+}
+
+message ClearApiKeyRequest {}
+
+message ClearApiKeyResponse {}
+
+message GetApiKeyStatusRequest {}
+
+message GetApiKeyStatusResponse {
+  CredentialStatus status = 1;
+}
+
+message LinkedAccount {
+  fixed64 steam_id = 1;
+  string name = 2;
+  enum DownloadStatus {
+    DOWNLOAD_STATUS_UNSPECIFIED = 0;
+    DOWNLOAD_STATUS_UP_TO_DATE = 1;
+    DOWNLOAD_STATUS_DOWNLOADING = 2;
+    DOWNLOAD_STATUS_AUTH_CODE_INVALID = 3;
+    // The Game Coordinator account is the user's own and CS2 is running.
+    DOWNLOAD_STATUS_WAITING_FOR_CS2_TO_CLOSE = 4;
+    DOWNLOAD_STATUS_NO_GAME_COORDINATOR_LOGIN = 5;
+    DOWNLOAD_STATUS_STEAM_UNREACHABLE = 6;
+  }
+  DownloadStatus download_status = 3;
+  google.protobuf.Timestamp last_match_at = 4;
+}
+
+message ListLinkedAccountsRequest {}
+
+message ListLinkedAccountsResponse {
+  repeated LinkedAccount accounts = 1;
+}
+
+message LinkAccountRequest {
+  fixed64 steam_id = 1;
+  // Game authentication code from Steam's help site. Stored in OS secure storage.
+  string auth_code = 2;
+  // A recent match sharing code to start the chain from.
+  string share_code = 3;
+}
+
+message LinkAccountResponse {
+  LinkedAccount account = 1;
+}
+
+message UnlinkAccountRequest {
+  fixed64 steam_id = 1;
+}
+
+message UnlinkAccountResponse {}
+
+message StartGameCoordinatorLoginRequest {
+  oneof method {
+    // The default: scan a QR code with the Steam mobile app, no password typed into the app.
+    QrLogin qr = 1;
+    PasswordLogin password = 2;
+  }
+}
+
+message QrLogin {}
+
+// The password is used once to obtain a refresh token and never stored. Over remote access it
+// is only accepted on TLS connections.
+message PasswordLogin {
+  string username = 1;
+  string password = 2;
+}
+
+message StartGameCoordinatorLoginResponse {
+  // Identifies this login for SubmitSteamGuardCode.
+  string login_id = 1;
+  oneof event {
+    // Show this as a QR code; replaced whenever Steam refreshes it.
+    string qr_challenge_url = 2;
+    // Ask for a code, then call SubmitSteamGuardCode.
+    SteamGuardPrompt steam_guard_prompt = 3;
+    // Steam is waiting for the user to approve the login in the Steam mobile app.
+    bool awaiting_mobile_confirmation = 4;
+    // Login finished; the refresh token is stored, never returned.
+    string logged_in_account = 5;
+    string failed = 6;
+  }
+}
+
+message SteamGuardPrompt {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_EMAIL = 1;
+    KIND_AUTHENTICATOR = 2;
+  }
+  Kind kind = 1;
+  // For email codes, the address hint Steam gives (e.g. "j***@gmail.com").
+  string email_hint = 2;
+  // True after a wrong code, so the UI can say so.
+  bool previous_code_wrong = 3;
+}
+
+message SubmitSteamGuardCodeRequest {
+  string login_id = 1;
+  string code = 2;
+}
+
+// The outcome arrives on the login stream.
+message SubmitSteamGuardCodeResponse {}
+
+message GetGameCoordinatorLoginRequest {}
+
+message GetGameCoordinatorLoginResponse {
+  CredentialStatus status = 1;
+  string account_name = 2;
+  // The account is also a linked account, so downloads wait while CS2 runs.
+  bool is_linked_account = 3;
+}
+
+message LogOutGameCoordinatorRequest {}
+
+message LogOutGameCoordinatorResponse {}

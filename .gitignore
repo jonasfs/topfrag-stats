@@ -1,3 +1,13 @@
+# .NET
 bin/
+# Rust binaries' sources (the tray icon), not build output
+!ui/src/bin/
 obj/
-out/
+
+# Go
+core/bin/
+core/cmd/*/icon_windows_amd64.syso
+
+# Rust
+ui/target/
+installer/windows/out/

@@ -6,6 +6,11 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>tfparser-downloader</AssemblyName>
+    <!-- The name Task Manager shows. -->
+    <AssemblyTitle>TopFrag Stats</AssemblyTitle>
+    <Product>TopFrag Stats</Product>
+    <!-- TopFrag Stats' icon (ui/assets/icon), shown in Task Manager. -->
+    <ApplicationIcon>../ui/assets/icon/tfparser.ico</ApplicationIcon>
     <RootNamespace>TfParser.Downloader</RootNamespace>
     <PublishAot>true</PublishAot>
     <InvariantGlobalization>true</InvariantGlobalization>

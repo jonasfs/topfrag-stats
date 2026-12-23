@@ -1,0 +1,162 @@
+syntax = "proto3";
+
+package tfparser.v1;
+
+import "google/protobuf/timestamp.proto";
+import "tfparser/v1/common.proto";
+
+// The demo library: folders, files, reparsing.
+service LibraryService {
+  rpc ListDemoFolders(ListDemoFoldersRequest) returns (ListDemoFoldersResponse);
+  // Folders the daemon detected as likely demo locations, for the setup wizard, e.g. CS2's
+  // replays folder from the detected install. Already-added folders are left out.
+  rpc SuggestDemoFolders(SuggestDemoFoldersRequest) returns (SuggestDemoFoldersResponse);
+  // Adds a folder to watch; existing demos in it are imported in the background.
+  rpc AddDemoFolder(AddDemoFolderRequest) returns (AddDemoFolderResponse);
+  // Stops watching a folder. Files are never touched; stats are kept.
+  rpc RemoveDemoFolder(RemoveDemoFolderRequest) returns (RemoveDemoFolderResponse);
+  // Counts for the library: matches, demos, outdated, failed, missing.
+  rpc GetLibraryStatus(GetLibraryStatusRequest) returns (GetLibraryStatusResponse);
+  // Manual reparse: always runs, ahead of background work.
+  rpc ReparseMatches(ReparseMatchesRequest) returns (ReparseMatchesResponse);
+  // The files belonging to a match: primary and alternates.
+  rpc ListMatchFiles(ListMatchFilesRequest) returns (ListMatchFilesResponse);
+  rpc SetPrimaryFile(SetPrimaryFileRequest) returns (SetPrimaryFileResponse);
+  // Splits a wrongly merged file into its own match; the choice is remembered.
+  rpc UnlinkFile(UnlinkFileRequest) returns (UnlinkFileResponse);
+  // The reverse: joins two matches the fingerprint didn't recognize as the same (e.g. a partial
+  // recording too short to match safely). The choice is remembered.
+  rpc MergeMatches(MergeMatchesRequest) returns (MergeMatchesResponse);
+}
+
+message DemoFolder {
+  string path = 1;
+  int32 demo_count = 2;
+  int64 total_bytes = 3; // shown in settings
+  // Whether OS file events work here; if not, only periodic rescans find new demos.
+  bool live_watching = 4;
+}
+
+message ListDemoFoldersRequest {}
+
+message ListDemoFoldersResponse {
+  repeated DemoFolder folders = 1;
+}
+
+message SuggestDemoFoldersRequest {}
+
+message SuggestDemoFoldersResponse {
+  repeated SuggestedFolder folders = 1;
+}
+
+message SuggestedFolder {
+  string path = 1;
+  // Why it's suggested, e.g. "CS2 replays" or "CSGO demos".
+  string label = 2;
+  int32 demo_count = 3;
+  int64 total_bytes = 4;
+}
+
+message AddDemoFolderRequest {
+  string path = 1;
+}
+
+message AddDemoFolderResponse {
+  DemoFolder folder = 1;
+}
+
+message RemoveDemoFolderRequest {
+  string path = 1;
+}
+
+message RemoveDemoFolderResponse {}
+
+message GetLibraryStatusRequest {}
+
+message GetLibraryStatusResponse {
+  int32 matches = 1;
+  int32 demo_files = 2;
+  int32 outdated = 3;
+  int32 failed = 4;
+  int32 source_missing = 5;
+  int32 queued = 6;
+  // Size of all demo files in all watched folders.
+  int64 total_bytes = 7;
+}
+
+message ReparseMatchesRequest {
+  oneof target {
+    MatchIds match_ids = 1;
+    bool all_failed = 2;
+    bool all_outdated = 3;
+    // E.g. "all my Mirage matches from 2016", when a parser fix only affects certain demos.
+    MatchFilter filter = 4;
+  }
+  // Needed with a filter that uses played_with / played_against.
+  fixed64 perspective_steam_id = 5;
+}
+
+message MatchIds {
+  repeated string ids = 1;
+}
+
+message ReparseMatchesResponse {
+  // Follow progress through SystemService.WatchEvents.
+  string job_id = 1;
+  int32 queued = 2;
+}
+
+message ListMatchFilesRequest {
+  string match_id = 1;
+}
+
+message ListMatchFilesResponse {
+  repeated DemoFile files = 1;
+}
+
+message DemoFile {
+  string id = 1;
+  string path = 2; // last seen location
+  bool present = 3;
+  int64 size_bytes = 4;
+  string blake3 = 5; // content hash, hex
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_SERVER = 1; // server or GOTV recording
+    KIND_POV = 2;
+  }
+  Kind kind = 6;
+  bool primary = 7;
+  // True when this file covers only part of the match.
+  bool partial = 8;
+  google.protobuf.Timestamp found_at = 9;
+}
+
+message SetPrimaryFileRequest {
+  string match_id = 1;
+  string file_id = 2;
+}
+
+message SetPrimaryFileResponse {}
+
+message UnlinkFileRequest {
+  string match_id = 1;
+  string file_id = 2;
+}
+
+message UnlinkFileResponse {
+  // The match the file now forms on its own.
+  string new_match_id = 1;
+}
+
+message MergeMatchesRequest {
+  // The match that remains.
+  string match_id = 1;
+  // Its files move to match_id. This ID keeps resolving to match_id, so bookmarks still work.
+  string other_match_id = 2;
+}
+
+message MergeMatchesResponse {
+  // The primary file is chosen again by the usual rules unless one was set manually.
+  string primary_file_id = 1;
+}

@@ -1,0 +1,426 @@
+syntax = "proto3";
+
+package tfparser.parse.v1;
+
+import "google/protobuf/duration.proto";
+import "tfparser/v1/common.proto";
+import "tfparser/v1/match.proto";
+
+// What a parser worker sends the daemon for one demo. Internal: the worker and the
+// daemon always ship together, so this is not bound by the public API's additive-only rule.
+//
+// Teams are identified by index (0 or 1) for the whole match; team 0 is the team that was CT in the
+// first recorded round. Sides change at halftime, so per-round data records both team and side.
+message ParseResult {
+  int32 parser_version = 1;
+  string demoinfocs_version = 2;
+  tfparser.v1.Game game = 3;
+  string map = 4;
+  string server_name = 5;
+  google.protobuf.Duration duration = 6;
+
+  // The demo doesn't cover the whole match.
+  bool partial = 7;
+  int32 first_recorded_round = 8;
+  int32 last_recorded_round = 9;
+
+  repeated Team teams = 10;
+  repeated Player players = 11;
+  // Every round seen, including restored ones (excluded from stats).
+  repeated Round rounds = 12;
+  repeated Kill kills = 13;
+  // Set when parsing stopped early but the data up to that point is valid, e.g. a truncated demo.
+  string warning = 14;
+  // Who recorded the demo, for picking a match's primary file.
+  Source source = 15;
+  tfparser.v1.GameMode mode = 16;
+  // Where the match was played (Valve matchmaking, FACEIT, ...), from the server.
+  tfparser.v1.MatchSource match_source = 17;
+  // Players of a Valve match who were on a team but never played a round: disconnected before it
+  // started. Not in players, so no stats count the match for them.
+  repeated AbsentPlayer absent = 18;
+}
+
+message AbsentPlayer {
+  fixed64 steam_id = 1;
+  string name = 2;
+  int32 team = 3; // index into teams
+}
+
+enum Source {
+  SOURCE_UNSPECIFIED = 0;
+  // GOTV / SourceTV: the server's recording.
+  SOURCE_SERVER = 1;
+  // A player's own recording.
+  SOURCE_POV = 2;
+}
+
+message Team {
+  string name = 1;
+  tfparser.v1.Side final_side = 2;
+  int32 score = 3;
+}
+
+message Player {
+  fixed64 steam_id = 1;
+  // Name used in this match (the last one seen).
+  string name = 2;
+  // The team the player played most rounds for.
+  int32 team = 3;
+  // Totals over counted rounds: recorded, not restored.
+  Totals totals = 4;
+  // After the match, with the change when the game's match-end update is in the demo;
+  // unset when unranked or the mode has no rank.
+  tfparser.v1.Rank rank = 5;
+}
+
+message Totals {
+  int32 rounds_played = 1;
+  int32 kills = 2;
+  int32 deaths = 3;
+  int32 assists = 4;
+  int32 damage = 5;
+  int32 headshot_kills = 6;
+  int32 team_kills = 7;
+  // Rounds with a kill, assist, survival or trade (KAST); divide by rounds_played.
+  int32 kast_rounds = 8;
+  // Players blinded by this player's flashbangs, for any duration.
+  int32 enemies_flashed = 9;
+  int32 teammates_flashed = 10;
+  // Rounds where the player won or lost the opening duel: the first kill between enemies.
+  int32 opening_kills = 11;
+  int32 opening_deaths = 12;
+  int32 clutches = 13;
+  int32 clutches_won = 14;
+  // Rounds with exactly 1 to 5 enemy kills (5K: ace), exit frags included.
+  int32 rounds_with_1k = 15;
+  int32 rounds_with_2k = 16;
+  int32 rounds_with_3k = 17;
+  int32 rounds_with_4k = 18;
+  int32 rounds_with_5k = 19;
+  // Part of damage: dealt to enemies with HE grenades and fire, as on CS2's scoreboard.
+  int32 utility_damage = 20;
+  int32 mvps = 21;
+  // Points on the in-game scoreboard earned in the counted rounds (the game's own counter).
+  int32 score = 22;
+  // Sum of the durations of the enemy flashes counted in enemies_flashed.
+  google.protobuf.Duration enemy_blind_time = 23;
+  // Counter-strafing: rifle shots fired with an enemy in view and not fully crouched, and how many of
+  // them were bad (on the ground at 34% of the weapon's max speed or faster, or in the air).
+  int32 shots = 24;
+  int32 bad_shots = 25;
+}
+
+message Round {
+  int32 number = 1;
+  // -1 when the round has no result (e.g. the demo ended during it).
+  int32 winner_team = 2;
+  tfparser.v1.Side winner_side = 3;
+  tfparser.v1.RoundEndReason end_reason = 4;
+  // Team scores after the round, indexed by team.
+  repeated int32 scores_after = 5;
+  bool restored = 6;
+  tfparser.v1.RoundRecording recording = 7;
+  google.protobuf.Duration duration = 8;
+  repeated RoundPlayer players = 9;
+  // Each team's buy, indexed by team; unspecified when the economy is unknown.
+  repeated tfparser.v1.BuyType buy_types = 10;
+  // At most one per team; both teams can be in one (a 1v3 that becomes a 1v1).
+  repeated Clutch clutches = 11;
+  // Fingerprint of a fully recorded round (number, scores after it, who killed whom in order), to
+  // find other files of the same match; 0 for partially recorded rounds.
+  fixed64 signature = 12;
+  // When freeze time ended, from the round's start; unset when it wasn't recorded.
+  google.protobuf.Duration freeze_time = 13;
+  // Every hit and the bomb's events, in order, for round swing.
+  repeated Hit hits = 14;
+  repeated BombEvent bomb_events = 15;
+  // Every flashbang reaching a player and every grenade thrown, in order (parser 6).
+  repeated Flash flashes = 16;
+  repeated Throw throws = 17;
+  // Every gun's first shots, recoil reset, in order (parser 7).
+  repeated Shot shots = 18;
+  // Counted aim encounters (parser 9), CS2 only, in the order they ended.
+  repeated AimEncounter aim_encounters = 19;
+}
+
+// An enemy spotted by a player (the game's spotted flag) after 0.5 s+ unspotted, counted for the
+// aim stats.
+message AimEncounter {
+  google.protobuf.Duration time_in_round = 1;
+  fixed64 steam_id = 2;
+  fixed64 enemy_steam_id = 3;
+  string weapon = 4;
+  // Degrees from the player's view to the enemy's eyes when the encounter started, capped at 90.
+  float placement = 5;
+  // Its vertical part; unset when the placement wasn't under 45°.
+  optional float height = 6;
+  // To the player's first gun damage to the enemy in the encounter, capped at 2 s; unset without.
+  google.protobuf.Duration time_to_damage = 7;
+}
+
+// A gun's first shot after its recoil fully recovered (a spray's first bullet, or a tap), by a
+// player (not a bot), for the round's movement chart.
+message Shot {
+  google.protobuf.Duration time_in_round = 1;
+  fixed64 steam_id = 2;
+  tfparser.v1.Side side = 3;
+  string weapon = 4;
+  // Horizontal speed when firing, units per second; unset when unknown.
+  optional float speed = 5;
+  // The weapon's max player speed with the scope as it was: movement inaccuracy starts at 34%.
+  float max_speed = 6;
+  bool on_ground = 7;
+  bool crouched = 8;
+  bool scoped = 9;
+  // The shooter had spotted an enemy who was alive.
+  bool enemy_in_view = 10;
+}
+
+// A flashbang reaching a player, any side, any angle.
+message Flash {
+  google.protobuf.Duration time_in_round = 1;
+  // 0 for bots.
+  fixed64 thrower_steam_id = 2;
+  fixed64 victim_steam_id = 3;
+  tfparser.v1.Side thrower_side = 4;
+  tfparser.v1.Side victim_side = 5;
+  google.protobuf.Duration duration = 6;
+  // Between the victim's view and the flashbang, in degrees.
+  float angle = 7;
+  tfparser.v1.Vector3 victim_position = 8;
+  // Units per second when it went off; unset when unknown.
+  optional float victim_speed = 9;
+}
+
+message Throw {
+  google.protobuf.Duration time_in_round = 1;
+  fixed64 steam_id = 2;
+  tfparser.v1.Side side = 3;
+  // As in Economy, e.g. "flashbang", "molotov".
+  string grenade = 4;
+  // Where the thrower stood.
+  tfparser.v1.Vector3 position = 5;
+}
+
+// A player and where they stood.
+message PlayerPosition {
+  fixed64 steam_id = 1; // 0 for bots
+  tfparser.v1.Side side = 2;
+  tfparser.v1.Vector3 position = 3;
+}
+
+// Damage dealt to a player: by an enemy, a teammate, themselves or the world (no attacker).
+message Hit {
+  google.protobuf.Duration time_in_round = 1;
+  // 0 for bots or the world.
+  fixed64 attacker_steam_id = 2;
+  fixed64 victim_steam_id = 3;
+  tfparser.v1.Side attacker_side = 4;
+  tfparser.v1.Side victim_side = 5;
+  // Damage taken, without over-damage, and the victim's health after the hit.
+  int32 health_damage = 6;
+  int32 armor_damage = 7;
+  int32 health_after = 8;
+  // The game's hit group: 1 head, 2 chest, 3 stomach, 4-7 arms and legs, 8 neck; 0 for grenades,
+  // fire and the world.
+  int32 hit_group = 9;
+  string weapon = 10;
+  // Health damage before it was capped at the health left (parser 6).
+  int32 raw_health_damage = 11;
+}
+
+message BombEvent {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_PLANTED = 1;
+    KIND_DEFUSED = 2;
+    KIND_EXPLODED = 3;
+  }
+  Kind kind = 1;
+  google.protobuf.Duration time_in_round = 2;
+  // The planter or defuser; 0 for an explosion, a bot, or when a POV demo doesn't say.
+  fixed64 steam_id = 3;
+  // "A", "B", or empty when unknown.
+  string site = 4;
+}
+
+// A player left alone against at least one enemy.
+message Clutch {
+  fixed64 steam_id = 1;
+  int32 team = 2;
+  tfparser.v1.Side side = 3;
+  // Enemies alive when the clutch began.
+  int32 versus = 4;
+  // The player's team won the round.
+  bool won = 5;
+}
+
+message RoundPlayer {
+  fixed64 steam_id = 1;
+  int32 team = 2;
+  tfparser.v1.Side side = 3;
+  int32 kills = 4;
+  int32 deaths = 5;
+  int32 assists = 6;
+  int32 damage = 7;
+  int32 headshot_kills = 8;
+  bool survived = 9;
+  // Unset when the round's buy period wasn't recorded.
+  tfparser.v1.Economy economy = 10;
+  // A teammate killed this player's killer within 5 seconds.
+  bool traded = 11;
+  // Kill, assist, survived or traded.
+  bool kast = 12;
+  int32 enemies_flashed = 13;
+  int32 teammates_flashed = 14;
+  bool opening_kill = 15;
+  bool opening_death = 16;
+  int32 utility_damage = 17;
+  bool mvp = 18;
+  // Items in the loadout that a teammate bought; part of the buyer's spent_on_teammates.
+  repeated Gift gifts = 19;
+  // In-game score points earned in this round.
+  int32 score = 20;
+  google.protobuf.Duration enemy_blind_time = 21;
+  // Shots fired, per gun (parser 8): one per trigger pull, so a shotgun blast counts once.
+  repeated GunShots gun_shots = 22;
+}
+
+// Shots a player fired with one gun in one round (parser 8).
+message GunShots {
+  // CS2 icon name, as in Kill.weapon.
+  string weapon = 1;
+  int32 shots = 2;
+}
+
+message Gift {
+  // Item name as in Economy (e.g. "ak47", "flashbang").
+  string item = 1;
+  fixed64 buyer_steam_id = 2;
+  // Units: a gifted flashbang stack can hold 2.
+  int32 count = 3;
+}
+
+message Kill {
+  int32 round = 1;
+  google.protobuf.Duration time_in_round = 2;
+  // 0 for bots, the world (e.g. fall damage) or no assister.
+  fixed64 killer_steam_id = 3;
+  fixed64 victim_steam_id = 4;
+  fixed64 assister_steam_id = 5;
+  string weapon = 6;
+  bool headshot = 7;
+  bool wallbang = 8;
+  bool flash_assist = 9;
+  bool team_kill = 10;
+  tfparser.v1.Vector3 killer_position = 11;
+  tfparser.v1.Vector3 victim_position = 12;
+  // The round's first kill between enemies.
+  bool opening = 13;
+  // Position of the kill's round in ParseResult.rounds: a restored round and its replay share a
+  // number.
+  int32 round_index = 14;
+  // Everyone else alive at the kill and where they stood (parser 6), for trades.
+  repeated PlayerPosition others = 15;
+  // Grenades the victim still held, a name per unit (parser 6).
+  repeated string victim_grenades = 16;
+  // The gun or item in the victim's hands when they died (parser 8), as a CS2 icon name; empty
+  // when unknown.
+  string victim_weapon = 17;
+}
+
+// The worker's standard output: a stream of length-delimited WorkerMessages. Progress every
+// second, then exactly one result or failure. A worker that dies without either crashed; the
+// daemon classifies that from its exit status and error output.
+message WorkerMessage {
+  oneof message {
+    Progress progress = 1;
+    ParseResult result = 2;
+    Failure failure = 3;
+  }
+}
+
+// The worker's standard output in roster mode (tfparser-worker -roster, the quick scan):
+// it reads demo paths from standard input, one per line, and writes one length-delimited Roster
+// per path, in order, as soon as that demo is read.
+message Roster {
+  string path = 1;
+  repeated RosterPlayer players = 2;
+  // Why the demo couldn't be read to the first live round; players holds what was found anyway.
+  string error = 3;
+}
+
+// The worker's standard output in movement mode (tfparser-worker -movement DEMO): one
+// length-delimited Movement, for the round movement chart. The demo is parsed as usual; rounds are
+// in the parse's order (a round's seq in the database).
+message Movement {
+  repeated RoundMovement rounds = 1;
+  // Set when the demo couldn't be parsed; rounds is then empty.
+  Failure failure = 2;
+}
+
+message RoundMovement {
+  int32 number = 1;
+  repeated SpeedTrace players = 2;
+}
+
+// A player's horizontal speed through a round, rate samples a second.
+message SpeedTrace {
+  fixed64 steam_id = 1;
+  // The first sample's time in the round.
+  google.protobuf.Duration start = 2;
+  int32 rate = 3;
+  // Units per second, rounded and capped at 254; 255 where unknown.
+  bytes samples = 4;
+}
+
+message RosterPlayer {
+  fixed64 steam_id = 1;
+  string name = 2;
+}
+
+message Progress {
+  // Last tick parsed.
+  int32 tick = 1;
+  // Bytes read from the file (compressed, for compressed demos): compare with the file size.
+  int64 bytes_read = 2;
+  // Memory the worker holds from the OS.
+  int64 memory = 3;
+}
+
+message Failure {
+  FailureKind kind = 1;
+  string message = 2;
+  // Go stack trace, for parser bugs.
+  string stack = 3;
+  // Where a panic happened.
+  FailureOrigin origin = 4;
+  // Last tick parsed before it failed.
+  int32 tick = 5;
+}
+
+enum FailureKind {
+  FAILURE_KIND_UNSPECIFIED = 0;
+  // Not a CSGO or CS2 demo, even after decompressing.
+  FAILURE_KIND_NOT_A_DEMO = 1;
+  // The file couldn't be opened or read (missing, locked, disconnected drive): retried when it's
+  // reachable, never marked failed for that.
+  FAILURE_KIND_UNREADABLE = 2;
+  // demoinfocs couldn't read the data: an error, or a panic inside demoinfocs (then with stack and
+  // origin). Usually a damaged file; a demoinfocs bug looks the same.
+  FAILURE_KIND_CORRUPT = 3;
+  // A demo or game version demoinfocs doesn't support yet.
+  FAILURE_KIND_UNSUPPORTED = 4;
+  // A panic in our code (adapters, match builder, conversion).
+  FAILURE_KIND_PARSER_BUG = 5;
+  // Set by the daemon, never the worker: stopped twice for reasons outside the parser (the worker
+  // was killed, ran out of memory while the PC was short on it, or stalled at different points).
+  FAILURE_KIND_INTERRUPTED = 6;
+}
+
+enum FailureOrigin {
+  FAILURE_ORIGIN_UNSPECIFIED = 0;
+  FAILURE_ORIGIN_TFPARSER = 1;
+  FAILURE_ORIGIN_DEMOINFOCS = 2;
+}

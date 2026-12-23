@@ -1,0 +1,498 @@
+syntax = "proto3";
+
+package tfparser.v1;
+
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+import "tfparser/v1/common.proto";
+
+// Matches, their scoreboards, rounds and kills.
+service MatchService {
+  // Matches for the main window and player profiles, newest first unless sorted otherwise.
+  rpc ListMatches(ListMatchesRequest) returns (ListMatchesResponse);
+  // Header and scoreboard of one match.
+  rpc GetMatch(GetMatchRequest) returns (GetMatchResponse);
+  // The round timeline of one match.
+  rpc ListRounds(ListRoundsRequest) returns (ListRoundsResponse);
+  // Detail of one round: kill feed, per-player stats and economy.
+  rpc GetRound(GetRoundRequest) returns (GetRoundResponse);
+  // The round's movement chart: each player's speed through the round and their guns' first shots
+  // (parser 7). The first call for a match reads its demo again, which takes a few seconds.
+  rpc GetRoundMovement(GetRoundMovementRequest) returns (GetRoundMovementResponse);
+  // What the main window's filter dropdowns offer: the maps, sources and modes of the
+  // perspective player's matches, most matches first.
+  rpc ListFilterOptions(ListFilterOptionsRequest) returns (ListFilterOptionsResponse);
+  // A map's badge, read from the user's CS2 install; NOT_FOUND when CS2 isn't found or has none
+  // for the map.
+  rpc GetMapIcon(GetMapIconRequest) returns (GetMapIconResponse);
+  // A map's loading screenshot (a PNG, 640×360 or 1280×720), read from the user's CS2 install for
+  // the Maps tab's cards; NOT_FOUND when CS2 isn't found or has none for the map.
+  rpc GetMapImage(GetMapImageRequest) returns (GetMapImageResponse);
+  // A skill group's icon or the background of a Premier rating's tier, read from the user's CS2
+  // install; NOT_FOUND when CS2 isn't found or has none for the rank.
+  rpc GetRankIcon(GetRankIconRequest) returns (GetRankIconResponse);
+  // A weapon's icon (a white silhouette), read from the user's CS2 install; NOT_FOUND when CS2
+  // isn't found or has none for the weapon.
+  rpc GetWeaponIcon(GetWeaponIconRequest) returns (GetWeaponIconResponse);
+  // Tries a failed download again at once ("Try again"): match_id is a row whose demo_unavailable
+  // is DEMO_UNAVAILABLE_DOWNLOAD_FAILED, or an expired one with can_check_again ("Check again").
+  // The outcome arrives as a MatchChanged event.
+  rpc RetryDownload(RetryDownloadRequest) returns (RetryDownloadResponse);
+}
+
+message GetMapIconRequest {
+  string map = 1; // as in MatchSummary.map, e.g. "de_mirage"
+}
+
+message GetMapIconResponse {
+  bytes svg = 1;
+}
+
+message GetWeaponIconRequest {
+  string weapon = 1; // a CS2 icon name, as in WeaponStats.weapon, e.g. "ak47"
+}
+
+message GetWeaponIconResponse {
+  bytes svg = 1;
+}
+
+message GetMapImageRequest {
+  string map = 1; // as in MatchSummary.map, e.g. "de_mirage"
+}
+
+message GetMapImageResponse {
+  bytes png = 1;
+}
+
+message GetRankIconRequest {
+  // A skill group, or a Premier rating (any rating of the tier gives the same background).
+  Rank rank = 1;
+}
+
+message GetRankIconResponse {
+  bytes svg = 1;
+  // Premier only: the background is a plain shape for the UI to color with the tier's color,
+  // rather than one already in the tier's colors.
+  bool tint = 2;
+}
+
+message ListFilterOptionsRequest {
+  // 0: every match in the library.
+  fixed64 perspective_steam_id = 1;
+  // Maps, sources and modes of this game's matches only; unset: both games.
+  Game game = 2;
+}
+
+message ListFilterOptionsResponse {
+  repeated MapOption maps = 1;
+  repeated SourceOption sources = 2;
+  repeated ModeOption modes = 3;
+  // The Premier seasons begun so far, oldest first, for the Season menu.
+  repeated PremierSeason premier_seasons = 4;
+  // The games of the player's matches with how many each, whatever the request's game.
+  repeated GameOption games = 5;
+}
+
+message GameOption {
+  Game game = 1;
+  int32 matches = 2;
+}
+
+message RetryDownloadRequest {
+  string match_id = 1;
+}
+
+message RetryDownloadResponse {}
+
+message PremierSeason {
+  int32 number = 1; // Season 1, Season 2, …
+  google.protobuf.Timestamp start = 2;
+  // When the next season began; unset for the current one.
+  google.protobuf.Timestamp end = 3;
+}
+
+message MapOption {
+  string map = 1;
+  int32 matches = 2;
+}
+
+message SourceOption {
+  MatchSource source = 1;
+  int32 matches = 2;
+}
+
+message ModeOption {
+  GameMode mode = 1;
+  int32 matches = 2;
+}
+
+message ListMatchesRequest {
+  // Whose perspective rows are shown from (result, own stats). Usually "Viewing as".
+  fixed64 perspective_steam_id = 1;
+  MatchFilter filter = 2;
+  int32 page_size = 3;
+  string page_token = 4;
+  MatchSort sort = 5;
+  // Rows to skip after the page token's position (AIP-158), to jump to a page of the list.
+  int32 skip = 6;
+}
+
+message ListMatchesResponse {
+  repeated MatchSummary matches = 1;
+  string next_page_token = 2;
+  // All the rows matching the filter, for page numbers.
+  int32 total_size = 3;
+}
+
+message MatchSort {
+  enum Field {
+    FIELD_UNSPECIFIED = 0; // date
+    FIELD_DATE = 1;
+    FIELD_MAP = 2;
+    FIELD_KILLS = 3;
+    FIELD_KD_RATIO = 4;
+    FIELD_HS_PCT = 5;
+    FIELD_ADR = 6;
+    FIELD_RANK = 7;
+  }
+  Field field = 1;
+  bool ascending = 2;
+}
+
+// One row of the match list, from the perspective player's point of view.
+message MatchSummary {
+  string id = 1;
+  Game game = 2;
+  GameMode mode = 3;
+  MatchSource source = 4;
+  string map = 5;
+  google.protobuf.Timestamp start_time = 6;
+  google.protobuf.Duration duration = 7;
+  int32 own_score = 8;
+  int32 opponent_score = 9;
+  MatchResult result = 10;
+  PlayerMatchStats perspective_stats = 11;
+  Rank perspective_rank = 12;
+  // Average rank of all ranked players in the match.
+  Rank average_rank = 13;
+  // Someone in the match was banned later.
+  bool has_banned_player = 14;
+  // One of them was VAC banned (not only game banned), for the VAC badge.
+  bool has_vac_banned_player = 20;
+  ParseState parse_state = 15;
+  // The demo doesn't cover the whole match (started late or ended early). All stats then cover only
+  // the recorded rounds.
+  bool partial = 16;
+  int32 first_recorded_round = 17;
+  int32 last_recorded_round = 18;
+  // Set when the library doesn't have the match's demo, only what the Game Coordinator or
+  // Steam's match history says: the time, duration, score, result and the perspective
+  // player's kills, deaths, assists, MVPs and score (they can lag the match's very end a little),
+  // and usually the mode, map and headshots. GetMatch has the same for every player, no rounds.
+  // Counted in matches, results and teammates, never in performance stats.
+  DemoUnavailable demo_unavailable = 19;
+  // An expired demo with its download link: Valve may have published it since,
+  // e.g. one marked expired before it was on the replay server.
+  bool can_check_again = 21;
+}
+
+enum DemoUnavailable {
+  DEMO_UNAVAILABLE_UNSPECIFIED = 0; // the demo is in the library
+  // "Download it in CS2": its download failed, Valve may still have it.
+  DEMO_UNAVAILABLE_DOWNLOAD_FAILED = 1;
+  // "Demo expired": Valve no longer has it.
+  DEMO_UNAVAILABLE_EXPIRED = 2;
+  // "No demo": known only from Steam's match history.
+  DEMO_UNAVAILABLE_HISTORY_ONLY = 3;
+}
+
+// A player's stats in one match. Optional fields are unset until computed.
+// Per-round averages (ADR, KAST) are over the rounds the player actually played.
+message PlayerMatchStats {
+  int32 kills = 1;
+  int32 deaths = 2;
+  int32 assists = 3;
+  optional double kd_ratio = 4;
+  optional double hs_pct = 5;
+  optional double adr = 6;
+  optional double kast_pct = 7;
+  int32 mvps = 8;
+  int32 score = 9;
+  optional int32 enemies_flashed = 10;
+  optional int32 teammates_flashed = 11;
+  optional float enemy_blind_seconds = 12;
+  optional int32 entry_kills = 13;
+  optional int32 clutches_won = 14;
+  optional int32 kills_3k = 15;
+  optional int32 kills_4k = 16;
+  optional int32 kills_5k = 17;
+  optional int32 utility_damage = 18;
+  optional int32 flash_assists = 19;
+  int32 rounds_played = 20;
+  // Counter-strafing: the share of rifle-shot accuracy not lost to moving, 0 to 100 (100: every
+  // rifle shot slow enough to be accurate). Unset without rifle shots, or for demos parsed before
+  // parser version 3.
+  optional double counter_strafing_pct = 21;
+  // HS deaths: the share of deaths to an enemy's bullet that were headshots, 0 to 100. Grenades,
+  // fire, knives, the zeus, the bomb, falls, suicides and team kills don't count. Unset without any.
+  optional double hs_deaths_pct = 22;
+  // Round swing: the average per round of how much the player's kills, deaths, plants and
+  // defuses changed their team's chance to win the round, in percentage points. Unset until the
+  // daemon has computed it, or for demos parsed before parser version 5.
+  optional double swing_pct = 23;
+  optional int32 kills_2k = 24;
+  // In a match's own view: clutches 1v1 to 1v5 (last alive against that many), and those won.
+  repeated int32 clutches = 25;
+  repeated int32 clutches_won_by_size = 26;
+  // Rounds in which the player was the first to die; entry_kills has the first kills.
+  optional int32 opening_deaths = 27;
+}
+
+message GetMatchRequest {
+  string id = 1;
+  // Used for the result and the highlighted row.
+  fixed64 perspective_steam_id = 2;
+}
+
+message GetMatchResponse {
+  MatchSummary summary = 1;
+  // Score per half, then per overtime period, as (own, opponent) pairs.
+  repeated HalfScore halves = 2;
+  // Two teams; the perspective player's team first when they played.
+  repeated MatchTeam teams = 3;
+}
+
+message HalfScore {
+  int32 own = 1;
+  int32 opponent = 2;
+}
+
+message MatchTeam {
+  string name = 1; // set when the demo has team names (e.g. tournaments)
+  Side final_side = 2;
+  int32 score = 3;
+  Rank average_rank = 4;
+  repeated MatchPlayer players = 5;
+}
+
+// A player's stats in part of a match's rounds. Stats' counter_strafing_pct is unset:
+// its shots are counted per match only.
+message PartStats {
+  PlayerMatchStats stats = 1;
+  TradeUtilityStats trade_utility = 2; // as in MatchPlayer
+  AimStats aim = 3; // as in MatchPlayer
+}
+
+message MatchPlayer {
+  fixed64 steam_id = 1; // 0 for bots
+  PlayerName name = 2;
+  string avatar_url = 3; // empty without an API key
+  Rank rank = 4;
+  // Unset for a player who was on the team but never played a round.
+  PlayerMatchStats stats = 5;
+  bool banned = 6; // VAC or game banned
+  bool vac_banned = 8;
+  // The rounds this player actually played for this team, e.g. 11–24 for a stand-in.
+  repeated RoundRange played_rounds = 7;
+  // Unset until computed, or for demos parsed before parser version 6.
+  TradeUtilityStats trade_utility = 9;
+  // This match's aim stats; unset for CS:GO and demos parsed before parser version 9.
+  AimStats aim = 10;
+  // The same stats over the rounds this player played as CT or as T, in each half of regulation, and
+  // in overtime; unset without rounds in it. The halves need a recorded halftime.
+  PartStats ct = 11;
+  PartStats t = 12;
+  PartStats first_half = 13;
+  PartStats second_half = 14;
+  PartStats overtime = 15;
+}
+
+// An inclusive range of round numbers.
+message RoundRange {
+  int32 first = 1;
+  int32 last = 2;
+}
+
+message ListRoundsRequest {
+  string match_id = 1;
+  fixed64 perspective_steam_id = 2;
+  // Also return rounds that were aborted by an admin round restore.
+  bool include_restored = 3;
+}
+
+message ListRoundsResponse {
+  repeated RoundSummary rounds = 1;
+  // Round numbers after which the timeline shows a divider: halftime, end of regulation, and the
+  // halves of each overtime. Sent by the daemon because they depend on the match format
+  // (MR12 in CS2, MR15 in older CSGO demos).
+  repeated int32 breaks_after_rounds = 2;
+}
+
+enum RoundEndReason {
+  ROUND_END_REASON_UNSPECIFIED = 0;
+  ROUND_END_REASON_ELIMINATION = 1;
+  ROUND_END_REASON_BOMB_EXPLODED = 2;
+  ROUND_END_REASON_BOMB_DEFUSED = 3;
+  ROUND_END_REASON_TIME_RAN_OUT = 4;
+  ROUND_END_REASON_SURRENDER = 5;
+  ROUND_END_REASON_OTHER = 6;
+}
+
+enum BuyType {
+  BUY_TYPE_UNSPECIFIED = 0;
+  BUY_TYPE_PISTOL = 1;
+  BUY_TYPE_ECO = 2;
+  BUY_TYPE_FORCE = 3;
+  BUY_TYPE_FULL = 4;
+}
+
+// One tile of the round timeline.
+message RoundSummary {
+  int32 number = 1; // 1-based
+  Side winner_side = 2;
+  bool won_by_perspective_team = 3;
+  RoundEndReason end_reason = 4;
+  int32 own_score_after = 5;
+  int32 opponent_score_after = 6;
+  BuyType own_buy = 7;
+  BuyType opponent_buy = 8;
+  int32 perspective_kills = 9;
+  repeated fixed64 survivors = 10;
+  // Aborted by an admin round restore and replayed; excluded from all stats.
+  bool restored = 11;
+  RoundRecording recording = 12;
+  // The players who got kills in the round.
+  repeated RoundKills kills = 13;
+  // Every kill of an enemy player, in order: who killed whom.
+  repeated KillPair kill_pairs = 14;
+}
+
+message KillPair {
+  fixed64 killer_steam_id = 1;
+  fixed64 victim_steam_id = 2;
+}
+
+message RoundKills {
+  fixed64 steam_id = 1;
+  int32 kills = 2;
+  int32 headshots = 3; // of the kills
+}
+
+// How much of a round the demo contains. Rounds before the first recorded one are listed as
+// NOT_RECORDED so the timeline can show the gap.
+enum RoundRecording {
+  ROUND_RECORDING_UNSPECIFIED = 0;
+  ROUND_RECORDING_FULL = 1;
+  // Recording started during the round: buy period and possibly some kills are missing.
+  ROUND_RECORDING_PARTIAL = 2;
+  ROUND_RECORDING_NOT_RECORDED = 3;
+}
+
+message GetRoundRequest {
+  string match_id = 1;
+  int32 number = 2;
+}
+
+message GetRoundResponse {
+  RoundSummary summary = 1;
+  repeated KillEvent kills = 2;
+  repeated RoundPlayer players = 3;
+}
+
+message GetRoundMovementRequest {
+  string match_id = 1;
+  int32 number = 2;
+}
+
+message GetRoundMovementResponse {
+  enum Speeds {
+    SPEEDS_UNSPECIFIED = 0;
+    SPEEDS_READY = 1;
+    // None of the demo's files is there any more.
+    SPEEDS_NO_FILE = 2;
+    // Reading the demo failed: speeds_error says why.
+    SPEEDS_FAILED = 3;
+    // The demo waits for its reparse (parser 7), after which it's read.
+    SPEEDS_NEEDS_REPARSE = 4;
+  }
+  Speeds speeds = 1;
+  string speeds_error = 2;
+  // False until the demo is reparsed with parser 7: no first shots.
+  bool shots_recorded = 3;
+  repeated PlayerMovement players = 4;
+  // When freeze time ended, from the round's start; unset when unknown.
+  google.protobuf.Duration freeze_time = 5;
+  google.protobuf.Duration duration = 6;
+}
+
+message PlayerMovement {
+  fixed64 steam_id = 1;
+  // Horizontal speed: rate samples a second from start (time in round), in units per second
+  // capped at 254, 255 where unknown. Empty when speeds aren't READY.
+  google.protobuf.Duration start = 2;
+  int32 rate = 3;
+  bytes speeds = 4;
+  repeated FirstShot shots = 5;
+}
+
+// A gun's first shot after its recoil fully recovered: a spray's first bullet, or a tap.
+message FirstShot {
+  google.protobuf.Duration time_in_round = 1;
+  string weapon = 2;
+  // Units per second; unset when unknown.
+  optional float speed = 3;
+  // The weapon's max player speed with the scope as it was: movement inaccuracy starts at 34% of it.
+  float max_speed = 4;
+  bool on_ground = 5;
+  bool crouched = 6;
+  bool scoped = 7;
+  // The shooter had spotted an enemy who was alive.
+  bool enemy_in_view = 8;
+}
+
+message KillEvent {
+  google.protobuf.Duration time_in_round = 1;
+  fixed64 killer_steam_id = 2;
+  fixed64 victim_steam_id = 3;
+  fixed64 assister_steam_id = 4; // 0 when none
+  string weapon = 5; // e.g. "ak47", matching CS2's icon names
+  bool headshot = 6;
+  bool wallbang = 7;
+  bool flash_assist = 8;
+  Vector3 killer_position = 9;
+  Vector3 victim_position = 10;
+  // How much the kill changed the killer's team's chance to win the round, in percentage points
+  // (negative for a team kill; 0 after the round was decided). Unset when not computed.
+  optional double swing_pct = 11;
+}
+
+message RoundPlayer {
+  fixed64 steam_id = 1;
+  PlayerName name = 2;
+  Side side = 3;
+  int32 kills = 4;
+  int32 damage = 5;
+  bool survived = 6;
+  Economy economy = 7;
+  // The player's round swing in percentage points; unset when not computed.
+  optional double swing_pct = 8;
+}
+
+// A player's economy for one round, from a per-player ledger kept until the buy period ends:
+// carried-over items, plus purchases, minus refunds, plus pickups, minus drops. Grenades thrown during
+// the buy period still count.
+message Economy {
+  int32 money_at_start = 1;
+  // Purchases minus refunds, including items bought for teammates.
+  int32 money_spent = 2;
+  // Value of the loadout below.
+  int32 equipment_value = 3;
+  string primary_weapon = 4;
+  string secondary_weapon = 5;
+  bool armor = 6;
+  bool helmet = 7;
+  bool defuse_kit = 8;
+  repeated string grenades = 9;
+  // Part of money_spent: items dropped to teammates while the buyer was connected.
+  int32 spent_on_teammates = 10;
+}

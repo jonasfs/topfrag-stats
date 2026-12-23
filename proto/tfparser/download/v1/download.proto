@@ -31,8 +31,8 @@ message Fetch {
   repeated string share_codes = 3;
 }
 
-// Log in with a stored refresh token and read the account's match history from Steam's website
-//. No Game Coordinator session: CS2 can stay open.
+// Log in with a stored refresh token and read the account's match history from Steam's website.
+// No Game Coordinator session: CS2 can stay open.
 message History {
   string account_name = 1;
   string refresh_token = 2;
@@ -74,7 +74,7 @@ message MatchInfo {
   string share_code = 1;
   uint64 match_id = 2;
   google.protobuf.Timestamp played_at = 3;
-  // Empty when Valve no longer keeps the demo ("demo expired").
+  // Empty when Valve no longer keeps the demo.
   string demo_url = 4;
   // The Game Coordinator doesn't know the match (a wrong code, or a very old match).
   bool not_found = 5;
