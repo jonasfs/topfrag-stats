@@ -288,18 +288,32 @@ pub fn mix(a: Color, b: Color, t: f32) -> Color {
 /// A match row's background with a banned player in it: the surface tinted red.
 pub const BANNED_TINT: f32 = 0.16;
 
-/// A banned player's badge: "VAC" for a VAC ban, "GAME BAN" for a game ban (e.g. Overwatch). Our
-/// own design, not Valve's logo.
+/// A banned player's badge: "VAC" for a VAC ban, "GAME BAN" for a game ban, with what is known
+/// about it in the tooltip. A player with both has a VAC badge. Our own design, not Valve's logo.
 pub fn ban_badge<'a, M: 'a>(vac: bool) -> iced::Element<'a, M> {
-    let label = if vac { "VAC" } else { "GAME BAN" };
-    container(iced::widget::text(label).size(12).font(BARLOW).color(Color::WHITE))
+    let (label, tip) = if vac {
+        ("VAC", "VAC ban: Valve's anti-cheat detected cheating. Steam doesn't say in which game.")
+    } else {
+        ("GAME BAN", "Game ban: given by a game's developer. Steam doesn't say why or in which game, so it may not be Counter-Strike.")
+    };
+    let badge = container(iced::widget::text(label).size(12).font(BARLOW).color(Color::WHITE))
         .padding([0, 5])
         .style(|_| container::Style {
             background: Some(Background::Color(LOSS_RED)),
             border: Border { radius: 3.0.into(), ..Border::default() },
             ..container::Style::default()
-        })
-        .into()
+        });
+    iced::widget::tooltip(badge, container(iced::widget::text(tip).size(13)).max_width(380).padding(8).style(card), iced::widget::tooltip::Position::Top).into()
+}
+
+/// The gray badge of a player unbanned on `day`, with what the ban was in the tooltip.
+pub fn unbanned_badge<'a, M: 'a>(vac: bool, day: String) -> iced::Element<'a, M> {
+    let badge = container(iced::widget::text("UNBANNED").size(12).font(BARLOW).color(MUTED)).padding([0, 5]).style(|_| container::Style {
+        border: Border { color: MUTED, width: 1.0, radius: 3.0.into() },
+        ..container::Style::default()
+    });
+    let tip = format!("Their {} was lifted: noticed on {day}.", if vac { "VAC ban" } else { "game ban" });
+    iced::widget::tooltip(badge, container(iced::widget::text(tip).size(13)).max_width(380).padding(8).style(card), iced::widget::tooltip::Position::Top).into()
 }
 
 /// A small "i" in a circle that shows `tip` on hover: what a stat means.

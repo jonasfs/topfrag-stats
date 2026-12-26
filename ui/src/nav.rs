@@ -750,6 +750,7 @@ mod tests {
             P::Compare(compare::Msg::Remove(9)),
             P::Tab(Tab::Banned),
             P::SortBanned(BanColumn::Matches),
+            P::ShowUnbanned(true),
             P::Panel(crate::summary::Msg::OpenMaps),
         ];
         let acts = msgs.into_iter().map(|m| Box::new(move |n: &mut Nav| profile(n, m.clone())) as Box<dyn Fn(&mut Nav)>).collect();

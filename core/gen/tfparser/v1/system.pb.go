@@ -391,6 +391,8 @@ const (
 	Notification_KIND_DOWNLOADS_STOPPED Notification_Kind = 5
 	// Background work has been paused indefinitely for a while, with N demos waiting.
 	Notification_KIND_PAUSE_REMINDER Notification_Kind = 6
+	// A ban was lifted.
+	Notification_KIND_PLAYER_UNBANNED Notification_Kind = 7
 )
 
 // Enum value maps for Notification_Kind.
@@ -403,6 +405,7 @@ var (
 		4: "KIND_DOWNLOAD_FAILED",
 		5: "KIND_DOWNLOADS_STOPPED",
 		6: "KIND_PAUSE_REMINDER",
+		7: "KIND_PLAYER_UNBANNED",
 	}
 	Notification_Kind_value = map[string]int32{
 		"KIND_UNSPECIFIED":       0,
@@ -412,6 +415,7 @@ var (
 		"KIND_DOWNLOAD_FAILED":   4,
 		"KIND_DOWNLOADS_STOPPED": 5,
 		"KIND_PAUSE_REMINDER":    6,
+		"KIND_PLAYER_UNBANNED":   7,
 	}
 )
 
@@ -1465,7 +1469,7 @@ func (x *Settings) GetProfileSummaryCollapsed() bool {
 
 type NotificationSettings struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
-	NewBans         bool                   `protobuf:"varint,1,opt,name=new_bans,json=newBans,proto3" json:"new_bans,omitempty"`
+	NewBans         bool                   `protobuf:"varint,1,opt,name=new_bans,json=newBans,proto3" json:"new_bans,omitempty"` // and lifted ones
 	StatsReady      bool                   `protobuf:"varint,2,opt,name=stats_ready,json=statsReady,proto3" json:"stats_ready,omitempty"`
 	UpdateAvailable bool                   `protobuf:"varint,3,opt,name=update_available,json=updateAvailable,proto3" json:"update_available,omitempty"`
 	unknownFields   protoimpl.UnknownFields
@@ -3565,14 +3569,14 @@ const file_tfparser_v1_system_proto_rawDesc = "" +
 	"\x05added\x18\x02 \x01(\bR\x05added\"\x0e\n" +
 	"\fStatsChanged\"*\n" +
 	"\rPlayerChanged\x12\x19\n" +
-	"\bsteam_id\x18\x01 \x01(\x06R\asteamId\"\xb2\x03\n" +
+	"\bsteam_id\x18\x01 \x01(\x06R\asteamId\"\xcc\x03\n" +
 	"\fNotification\x122\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x1e.tfparser.v1.Notification.KindR\x04kind\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
 	"\x04body\x18\x03 \x01(\tR\x04body\x12\x1b\n" +
 	"\bmatch_id\x18\x04 \x01(\tH\x00R\amatchId\x12\x1b\n" +
 	"\bsteam_id\x18\x05 \x01(\x06H\x00R\asteamId\x12I\n" +
-	"\x10settings_section\x18\x06 \x01(\x0e2\x1c.tfparser.v1.SettingsSectionH\x00R\x0fsettingsSection\"\xb4\x01\n" +
+	"\x10settings_section\x18\x06 \x01(\x0e2\x1c.tfparser.v1.SettingsSectionH\x00R\x0fsettingsSection\"\xce\x01\n" +
 	"\x04Kind\x12\x14\n" +
 	"\x10KIND_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10KIND_STATS_READY\x10\x01\x12\x16\n" +
@@ -3580,7 +3584,8 @@ const file_tfparser_v1_system_proto_rawDesc = "" +
 	"\x15KIND_UPDATE_AVAILABLE\x10\x03\x12\x18\n" +
 	"\x14KIND_DOWNLOAD_FAILED\x10\x04\x12\x1a\n" +
 	"\x16KIND_DOWNLOADS_STOPPED\x10\x05\x12\x17\n" +
-	"\x13KIND_PAUSE_REMINDER\x10\x06B\b\n" +
+	"\x13KIND_PAUSE_REMINDER\x10\x06\x12\x18\n" +
+	"\x14KIND_PLAYER_UNBANNED\x10\aB\b\n" +
 	"\x06target\"\xc5\x01\n" +
 	"\x06Backup\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +

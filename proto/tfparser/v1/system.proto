@@ -208,7 +208,7 @@ message Settings {
 }
 
 message NotificationSettings {
-  bool new_bans = 1;
+  bool new_bans = 1; // and lifted ones
   bool stats_ready = 2;
   bool update_available = 3;
 }
@@ -333,6 +333,8 @@ message Notification {
     KIND_DOWNLOADS_STOPPED = 5;
     // Background work has been paused indefinitely for a while, with N demos waiting.
     KIND_PAUSE_REMINDER = 6;
+    // A ban was lifted.
+    KIND_PLAYER_UNBANNED = 7;
   }
   Kind kind = 1;
   string title = 2;

@@ -117,6 +117,24 @@ func TestSteamSync(t *testing.T) {
 	if err != nil || len(list.Msg.GetMatches()) != 1 || !list.Msg.GetMatches()[0].GetHasBannedPlayer() || !list.Msg.GetMatches()[0].GetHasVacBannedPlayer() {
 		t.Errorf("banned-later marker: %v, %v", list, err)
 	}
+	// Then it's lifted: that notifies too, on the same switch in Settings.
+	defer func() {
+		enemyBanned.Store(false)
+		if _, err := st.SaveSync(ctx, time.Now().Add(-48*time.Hour), []int64{enemy}, nil, nil); err != nil {
+			t.Fatal(err)
+		}
+		events = nil
+		y.once(ctx)
+		text := ""
+		for _, e := range events {
+			if n := e.GetNotification(); n.GetKind() == tfparserv1.Notification_KIND_PLAYER_UNBANNED {
+				text = n.GetBody()
+			}
+		}
+		if text != "Their VAC ban was lifted." {
+			t.Errorf("unban notification %q in %v", text, events)
+		}
+	}()
 	// The Banned tab's status line: the checks run, everyone checked.
 	b, err := players.GetBannedPlayers(ctx, connect.NewRequest(&tfparserv1.GetBannedPlayersRequest{SteamId: me}))
 	if s := b.Msg.GetSync(); err != nil || s.GetStopped() != tfparserv1.BanSyncStatus_STOPPED_UNSPECIFIED || s.GetChecked() == 0 ||

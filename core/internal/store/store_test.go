@@ -20,8 +20,8 @@ func TestOpenAppliesMigrationsOnce(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if v != 27 {
-			t.Errorf("open #%d: schema version = %d, want 27", i+1, v)
+		if v != 28 {
+			t.Errorf("open #%d: schema version = %d, want 28", i+1, v)
 		}
 		st.Close()
 	}

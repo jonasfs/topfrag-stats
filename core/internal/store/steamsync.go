@@ -28,10 +28,11 @@ type BanState struct {
 	DaysSinceLastBan int
 }
 
-// NewBan is a ban noticed after the baseline: it notifies.
+// NewBan is a ban noticed after the baseline, or a ban lifted (BanUnbanned): it notifies.
 type NewBan struct {
 	SteamID int64
 	Kind    int
+	WasVAC  bool // of a lifted ban: it was a VAC ban
 }
 
 // Sync schedule: players never checked first (new matches' players), then those seen in
@@ -41,11 +42,6 @@ const (
 	recentEvery   = time.Hour
 	othersEvery   = 24 * time.Hour
 )
-
-// gameBanWait is how long a game ban must last before it counts. Steam reports competitive
-// cooldowns as game bans and doesn't say why a player was banned; cooldowns go away, bans for
-// cheating stay.
-const gameBanWait = 30 // days
 
 // PlayersToSync lists up to limit players due for a Steam check, most urgent first.
 func (s *Store) PlayersToSync(ctx context.Context, now time.Time, limit int) ([]int64, error) {
@@ -74,9 +70,7 @@ func (s *Store) PlayersToSync(ctx context.Context, now time.Time, limit int) ([]
 
 // SaveSync stores one check of these players: their Steam profiles (deleted accounts have
 // none) and bans. A player's first check records a silent baseline; afterwards, a new ban or an
-// unban is recorded with today's date, and new bans are returned for notifications. A game ban only
-// counts once it has lasted gameBanWait, dated back to when it was noticed; until then it waits
-// unseen, and leaves no trace if it's lifted.
+// unban is recorded with today's date, and both are returned for notifications.
 func (s *Store) SaveSync(ctx context.Context, now time.Time, ids []int64, profiles []SteamProfile, bans []BanState) ([]NewBan, error) {
 	tx, err := s.write.BeginTx(ctx, nil)
 	if err != nil {
@@ -94,11 +88,8 @@ func (s *Store) SaveSync(ctx context.Context, now time.Time, ids []int64, profil
 	for _, b := range bans {
 		var synced sql.NullInt64
 		var vac bool
-		var games int // those that count
-		var pending sql.NullInt64
-		var silent bool // the first check found the waiting ban
-		err := tx.QueryRowContext(ctx, `SELECT synced_at, vac_banned, game_bans, pending_game_ban, pending_baseline FROM players WHERE steam_id = ?`, b.SteamID).
-			Scan(&synced, &vac, &games, &pending, &silent)
+		var games int
+		err := tx.QueryRowContext(ctx, `SELECT synced_at, vac_banned, game_bans FROM players WHERE steam_id = ?`, b.SteamID).Scan(&synced, &vac, &games)
 		if err == sql.ErrNoRows {
 			continue
 		} else if err != nil {
@@ -106,68 +97,49 @@ func (s *Store) SaveSync(ctx context.Context, now time.Time, ids []int64, profil
 		}
 		baseline := !synced.Valid
 		since := now.Add(-time.Duration(b.DaysSinceLastBan) * day)
-		gameSince, counted := since, b.GameBans
-		if pending.Valid {
-			// Noticed earlier, unless Steam's date says a newer ban took its place (its days are
-			// whole, so its date is up to a day late).
-			if at := time.UnixMilli(pending.Int64); since.Sub(at) <= 2*day {
-				gameSince = at
-			} else {
-				silent = false
-			}
-		} else {
-			silent = baseline
-		}
-		pending = sql.NullInt64{}
-		if b.GameBans > games && b.DaysSinceLastBan < gameBanWait {
-			counted = games
-			pending = sql.NullInt64{Int64: gameSince.UnixMilli(), Valid: true}
-		}
-		if _, err := tx.ExecContext(ctx, `UPDATE players SET pending_game_ban = ?, pending_baseline = ? WHERE steam_id = ?`,
-			pending, pending.Valid && silent, b.SteamID); err != nil {
-			return nil, err
-		}
-		wasBanned, isBanned := vac || games > 0, b.VAC || counted > 0
-		record := func(kind int, at time.Time, baseline bool) error {
+		wasBanned, isBanned := vac || games > 0, b.VAC || b.GameBans > 0
+		record := func(kind int, at time.Time) error {
 			_, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO ban_changes VALUES (?, ?, ?, ?)`, b.SteamID, kind, at.UnixMilli(), baseline)
 			return err
 		}
+		at := now // when the new ban started: dated by Steam at the baseline
+		if baseline {
+			at = since
+		}
 		var kind int
-		var at time.Time // when the new ban started
 		switch {
 		case b.VAC && !vac:
-			kind, at, silent = BanVAC, now, baseline
-			if baseline {
-				at = since // dated by Steam
-			}
-		case counted > games:
-			kind, at = BanGame, gameSince
+			kind = BanVAC
+		case b.GameBans > games:
+			kind = BanGame
 		}
 		switch {
 		case kind != 0:
-			if err := record(kind, at, silent); err != nil {
+			if err := record(kind, at); err != nil {
 				return nil, err
 			}
-			if !silent {
+			if !baseline {
 				notify = append(notify, NewBan{SteamID: b.SteamID, Kind: kind})
 			}
 		case wasBanned && !isBanned:
-			if err := record(BanUnbanned, now, false); err != nil { // Valve reversed it: silent
+			if err := record(BanUnbanned, now); err != nil { // Valve or the game's developer reversed it
 				return nil, err
 			}
+			notify = append(notify, NewBan{SteamID: b.SteamID, Kind: BanUnbanned, WasVAC: vac})
 		}
-		// When the current ban started, kept while it lasts, cleared by an unban.
+		// When the current ban started, kept while it lasts, cleared by an unban. A VAC ban comes
+		// before a game ban, so a later game ban doesn't change its date.
 		update := `UPDATE players SET vac_banned = ?, game_bans = ?, banned_since = ? WHERE steam_id = ?`
 		var bannedSince any
 		switch {
 		case !isBanned:
-		case kind != 0:
+		case kind == BanVAC || kind == BanGame && !vac:
 			bannedSince = at.UnixMilli()
 		default:
 			update = `UPDATE players SET vac_banned = ?, game_bans = ?, banned_since = COALESCE(banned_since, ?) WHERE steam_id = ?`
 			bannedSince = since.UnixMilli()
 		}
-		if _, err := tx.ExecContext(ctx, update, b.VAC, counted, bannedSince, b.SteamID); err != nil {
+		if _, err := tx.ExecContext(ctx, update, b.VAC, b.GameBans, bannedSince, b.SteamID); err != nil {
 			return nil, err
 		}
 	}
@@ -183,14 +155,13 @@ func (s *Store) SaveSync(ctx context.Context, now time.Time, ids []int64, profil
 type BanSyncStatus struct {
 	Players, Checked int
 	LastCheck        time.Time // zero before the first
-	WaitingGameBans  int       // new game bans not yet gameBanWait old
 }
 
 func (s *Store) BanSyncStatus(ctx context.Context) (BanSyncStatus, error) {
 	var st BanSyncStatus
 	var last sql.NullInt64
-	err := s.read.QueryRowContext(ctx, `SELECT COUNT(*), COUNT(synced_at), MAX(synced_at), COUNT(pending_game_ban) FROM players`).
-		Scan(&st.Players, &st.Checked, &last, &st.WaitingGameBans)
+	err := s.read.QueryRowContext(ctx, `SELECT COUNT(*), COUNT(synced_at), MAX(synced_at) FROM players`).
+		Scan(&st.Players, &st.Checked, &last)
 	if last.Valid {
 		st.LastCheck = time.UnixMilli(last.Int64)
 	}

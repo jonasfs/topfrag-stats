@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.6
+
+- Game bans show as soon as they're noticed, like VAC bans. They used to wait 30 days, because we thought Steam reported competitive cooldowns as game bans. It doesn't.
+- Point at a ban badge to see what Steam says about the ban, and what it doesn't: it never says which game a ban is from.
+- You're notified when a player you played with is unbanned.
+- The Banned tab can also show the players unbanned since: turn on Show unbanned.
+- The status at the top says "Up to date" again, instead of only a check mark, and has a word or two whenever an icon alone isn't clear.
+
 ## 0.9.5
 
 - A round's events: open a round in a match and choose Events for everything that happened in it. Kills with how they came about, damage that didn't kill, flashes and who they blinded, and the bomb.

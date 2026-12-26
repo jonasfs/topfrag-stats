@@ -94,6 +94,30 @@ func TestBannedPlayers(t *testing.T) {
 		t.Errorf("expired demos: %s", got)
 	}
 
+	// Unbanned: bob after a VAC and a game ban, carol twice (the last counts), dave banned again
+	// since. Only demos before the ban count, as for current bans.
+	if _, err := st.write.Exec(`UPDATE players SET banned_since = NULL, vac_banned = 0, game_bans = 0 WHERE steam_id IN (?, ?)`, bob, carol); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		id        int64
+		kind, day int
+	}{{bob, BanVAC, 6}, {bob, BanGame, 8}, {bob, BanUnbanned, 12},
+		{carol, BanVAC, 2}, {carol, BanUnbanned, 3}, {carol, BanGame, 6}, {carol, BanUnbanned, 14},
+		{dave, BanGame, 8}, {dave, BanUnbanned, 9}, {dave, BanVAC, 10}} {
+		if _, err := st.write.Exec(`INSERT INTO ban_changes VALUES (?, ?, ?, 0)`, c.id, c.kind, day(c.day).UnixMilli()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	un, err := st.UnbannedPlayers(ctx, MatchFilter{Perspective: alice})
+	if err != nil || len(un) != 2 || un[0].SteamID != carol || un[0].VAC || !un[0].BannedAt.Equal(day(6)) || !un[0].UnbannedAt.Equal(day(14)) || un[0].Matches != 2 ||
+		un[1].SteamID != bob || !un[1].VAC || !un[1].BannedAt.Equal(day(6)) || !un[1].UnbannedAt.Equal(day(12)) || un[1].Matches != 2 {
+		t.Errorf("unbanned: %+v, %v", un, err)
+	}
+	if got, want := list(MatchFilter{Perspective: alice}), "dave vac=true n=1 last=7 only=true; "; got != want {
+		t.Errorf("still banned:\n got %s\nwant %s", got, want)
+	}
+
 	// The notification's target: dave is in one match, bob in three.
 	if id, err := st.OnlyMatch(ctx, dave); err != nil || id != matches[2] {
 		t.Errorf("dave's only match: %d, %v", id, err)

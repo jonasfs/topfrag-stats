@@ -1,6 +1,6 @@
 //! The status at the top: for each thing going on an icon (what), the ring around it (how far) and a
-//! number (how much is left), in words only when the user has to do something. The panel under it
-//! has all of it in words, the latest matches, and what the user can do.
+//! number (how much is left). Without a number, a word or two: an icon alone doesn't say enough. The
+//! panel under it has all of it in words, the latest matches, and what the user can do.
 
 use iced::widget::{button, column, container, progress_bar, row, space, text, tooltip};
 use iced::{Alignment, Color, Element, Length};
@@ -83,11 +83,11 @@ fn lines(s: &pb::GetStatusResponse, lib: &pb::GetLibraryStatusResponse) -> Vec<L
             .unwrap_or_default();
         let title = if until.is_empty() { "Paused".to_string() } else { format!("Paused until {until}") };
         let waiting = if lib.queued > 0 { format!("{} waiting to be parsed.", demos(lib.queued)) } else { "Nothing is parsed meanwhile.".into() };
-        out.push(Line::new(Kind::Waiting, Icon::Pause, until, title, waiting, Some(("Resume", Msg::Resume))));
+        out.push(Line::new(Kind::Waiting, Icon::Pause, if until.is_empty() { "Paused".into() } else { until }, title, waiting, Some(("Resume", Msg::Resume))));
     }
     let parse_now = (held > 0).then_some(("Parse now", Msg::ParseNow));
     if pause == pb::ParsePause::LiveMatch {
-        out.push(Line::new(Kind::Waiting, Icon::Pause, "", "Paused during your match", "Parsing goes on when the match ends.", parse_now.clone()));
+        out.push(Line::new(Kind::Waiting, Icon::Pause, "In a match", "Paused during your match", "Parsing goes on when the match ends.", parse_now.clone()));
     }
     match steam {
         Steam::ApiKeyInvalid => out.push(Line::new(Kind::Problem, Icon::Warning, "Steam API key invalid", "Steam API key invalid", "New matches can't be found until it's replaced.", Some(("Fix", Msg::Settings(Section::Steam))))),
@@ -97,7 +97,7 @@ fn lines(s: &pb::GetStatusResponse, lib: &pb::GetLibraryStatusResponse) -> Vec<L
     if let Some(label) = activity::downloads(s.downloads.as_ref()) {
         let demo = s.downloads.as_ref().filter(|d| d.downloading_index > 0);
         let percent = demo.and_then(|d| d.downloading_percent).map(|p| p as f32);
-        let left = demo.map(|d| (d.downloading_count - d.downloading_index + 1).max(1).to_string()).unwrap_or_default();
+        let left = demo.map(|d| (d.downloading_count - d.downloading_index + 1).max(1).to_string()).unwrap_or_else(|| "Checking".into());
         out.push(Line::new(Kind::Working(percent), if demo.is_some() { Icon::Download } else { Icon::Sync }, left, label, "", None));
     }
     if lib.queued > 0 && !s.background_paused && pause != pb::ParsePause::LiveMatch {
@@ -120,8 +120,8 @@ fn lines(s: &pb::GetStatusResponse, lib: &pb::GetLibraryStatusResponse) -> Vec<L
         out.push(Line::new(Kind::Waiting, Icon::Download, d.waiting_matches.to_string(), format!("{n} waiting to download"), "Downloads go on when you close CS2.", None));
     }
     match steam {
-        Steam::OfflineMode => out.push(Line::new(Kind::Waiting, Icon::Offline, "", "Offline mode", "No new matches are looked for.", Some(("Settings", Msg::Settings(Section::General))))),
-        Steam::Unreachable => out.push(Line::new(Kind::Waiting, Icon::Offline, "", "Steam unreachable", "It's tried again by itself.", None)),
+        Steam::OfflineMode => out.push(Line::new(Kind::Waiting, Icon::Offline, "Offline", "Offline mode", "No new matches are looked for.", Some(("Settings", Msg::Settings(Section::General))))),
+        Steam::Unreachable => out.push(Line::new(Kind::Waiting, Icon::Offline, "Steam unreachable", "Steam unreachable", "It's tried again by itself.", None)),
         _ => {}
     }
     out
@@ -157,8 +157,8 @@ fn color(kind: Kind) -> Color {
 pub fn view<'a>(s: &'a pb::GetStatusResponse, lib: &'a pb::GetLibraryStatusResponse, open: bool) -> Element<'a, Msg> {
     let mut lines = lines(s, lib);
     if lines.is_empty() {
-        let checked = activity::last_checked(s.downloads.as_ref()).map(|c| format!("{c} for new matches")).unwrap_or_default();
-        lines.push(Line::new(Kind::Idle, Icon::Check, "", idle(s), checked, None));
+        let checked = activity::last_checked(s.downloads.as_ref()).map(|c| format!("{c} for new matches")).unwrap_or_else(|| "New demos in your folders are added by themselves.".into());
+        lines.push(Line::new(Kind::Idle, Icon::Check, idle(s), idle(s), checked, None));
     }
     let mut bar = row![].spacing(12).align_y(Alignment::Center);
     for l in &lines {
@@ -323,6 +323,25 @@ mod tests {
         let paused = lines(&s, &l);
         assert_eq!((paused[0].label.as_str(), paused[0].act.clone()), ("Paused", Some(("Resume", Msg::Resume))));
         assert!(!paused.iter().any(|l| l.label.starts_with("Parsing")));
+    }
+
+    #[test]
+    fn no_icon_stands_alone() {
+        let steam = |state: Steam| pb::GetStatusResponse { steam: Some(pb::SteamConnection { state: state as i32, since: None }), ..Default::default() };
+        let mut game = pb::GameStatus::default();
+        game.set_parse_pause(pb::ParsePause::LiveMatch);
+        for s in [
+            steam(Steam::OfflineMode),
+            steam(Steam::Unreachable),
+            steam(Steam::ApiKeyInvalid),
+            steam(Steam::LoginExpired),
+            pb::GetStatusResponse { background_paused: true, ..Default::default() },
+            pb::GetStatusResponse { game: Some(game), ..Default::default() },
+            pb::GetStatusResponse { downloads: Some(pb::DownloadsStatus { checking: true, ..Default::default() }), ..Default::default() },
+        ] {
+            let l = lines(&s, &pb::GetLibraryStatusResponse::default());
+            assert!(!l.is_empty() && l.iter().all(|l| !l.short.is_empty()), "{l:?}");
+        }
     }
 
     #[test]

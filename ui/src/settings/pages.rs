@@ -170,7 +170,7 @@ impl Settings {
 
         let n = l.settings.notifications.as_ref();
         let notifications = vec![
-            setting("New bans", "When a player you played with gets banned.", switch(n.is_some_and(|n| n.new_bans), Msg::NewBans)),
+            setting("Bans", "When a player you played with gets banned, or their ban is lifted.", switch(n.is_some_and(|n| n.new_bans), Msg::NewBans)),
             setting("New versions", "When a new version of TopFrag Stats is out.", switch(n.is_some_and(|n| n.update_available), Msg::NewVersions)),
             muted(if cfg!(windows) {
                 "Shown by Windows, also while this window is closed. During a CS2 match they wait until it's over."

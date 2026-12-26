@@ -377,6 +377,8 @@ message GetBannedPlayersResponse {
   repeated BannedPlayer players = 1;
   // How the ban checks are doing, over the whole library.
   BanSyncStatus sync = 2;
+  // Those whose ban was lifted and who have no other, latest lifted first.
+  repeated BannedPlayer unbanned = 3;
 }
 
 // The Steam sync's ban checks.
@@ -384,8 +386,7 @@ message BanSyncStatus {
   int32 players = 1; // in the library
   int32 checked = 2; // checked at least once
   google.protobuf.Timestamp last_check = 3; // unset before the first
-  // New game bans not yet 30 days old: they may be cooldowns, so they don't show yet.
-  int32 waiting_game_bans = 4;
+  reserved 4;
   // Why no checks run now, or STOPPED_UNSPECIFIED while they do.
   Stopped stopped = 5;
   enum Stopped {
@@ -410,6 +411,8 @@ message BannedPlayer {
   int32 matches = 5;
   // Set when matches is 1: that match, which a click opens instead of the profile.
   string only_match_id = 6;
+  // When the ban was noticed lifted; unset for a current ban.
+  google.protobuf.Timestamp unbanned_at = 7;
 }
 
 message GetWeaponStatsRequest {

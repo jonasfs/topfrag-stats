@@ -158,7 +158,7 @@ func (y *steamSync) check(ctx context.Context, key string, now time.Time, ids []
 	return true
 }
 
-// notifyBan notifies a new ban: the tray shows it.
+// notifyBan notifies a new or lifted ban: the tray shows it.
 func (y *steamSync) notifyBan(ctx context.Context, b store.NewBan) {
 	if y.notify == nil {
 		return
@@ -176,6 +176,14 @@ func (y *steamSync) notifyBan(ctx context.Context, b store.NewBan) {
 		Title:  name + " was banned",
 		Body:   "Someone you played with got " + kind + ".",
 		Target: &tfparserv1.Notification_SteamId{SteamId: uint64(b.SteamID)},
+	}
+	if b.Kind == store.BanUnbanned {
+		n.Kind = tfparserv1.Notification_KIND_PLAYER_UNBANNED
+		n.Title = name + " is no longer banned"
+		n.Body = "Their game ban was lifted."
+		if b.WasVAC {
+			n.Body = "Their VAC ban was lifted."
+		}
 	}
 	// In one match only: that match, as a click on their Banned tab row opens it.
 	if id, err := y.store.OnlyMatch(ctx, b.SteamID); err == nil && id != 0 {

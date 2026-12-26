@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"testing"
 	"time"
 )
@@ -49,25 +50,15 @@ func TestSteamSync(t *testing.T) {
 		t.Errorf("carol's ban predates the match: %+v", rows)
 	}
 
-	// A day later bob gets a game ban: it may be a cooldown, so nothing shows yet; carol's ban is
-	// lifted.
-	noticed := now.Add(24 * time.Hour)
-	notify, err = st.SaveSync(ctx, noticed, []int64{alice, bob, carol}, nil,
+	// A day later bob gets a game ban, which counts at once, and carol's ban is lifted.
+	later := now.Add(24 * time.Hour)
+	notify, err = st.SaveSync(ctx, later, []int64{alice, bob, carol}, nil,
 		[]BanState{{SteamID: alice}, {SteamID: bob, GameBans: 1}, {SteamID: carol}})
-	if err != nil || len(notify) != 0 {
-		t.Fatalf("game ban, first day: %v, %v", notify, err)
+	if err != nil || len(notify) != 2 || notify[0] != (NewBan{SteamID: bob, Kind: BanGame}) || notify[1] != (NewBan{SteamID: carol, Kind: BanUnbanned, WasVAC: true}) {
+		t.Fatalf("new and lifted bans: %v, %v", notify, err)
 	}
-	if info, _ := st.SteamInfo(ctx, bob); info.Banned || len(info.History) != 0 {
-		t.Errorf("bob's game ban shows on its first day: %+v", info)
-	}
-	// Once it has outlasted any cooldown it notifies and marks the match, dated when noticed.
-	later := noticed.Add(30 * 24 * time.Hour)
-	notify, err = st.SaveSync(ctx, later, []int64{bob}, nil, []BanState{{SteamID: bob, GameBans: 1, DaysSinceLastBan: 30}})
-	if info, _ := st.SteamInfo(ctx, bob); !info.Banned || len(info.History) != 1 || !info.History[0].NoticedAt.Equal(noticed) {
-		t.Errorf("bob's lasting game ban: %+v", info)
-	}
-	if err != nil || len(notify) != 1 || notify[0] != (NewBan{SteamID: bob, Kind: BanGame}) {
-		t.Fatalf("new ban: %v, %v", notify, err)
+	if info, _ := st.SteamInfo(ctx, bob); !info.Banned || info.VAC || len(info.History) != 1 || !info.History[0].NoticedAt.Equal(later) {
+		t.Errorf("bob's game ban: %+v", info)
 	}
 	rows, _, _ = st.ListMatches(ctx, MatchFilter{Perspective: alice}, SortDate, false, 0, 10)
 	if len(rows) != 1 || !rows[0].BannedLater {
@@ -111,9 +102,9 @@ func TestSteamSync(t *testing.T) {
 	}
 }
 
-// Steam reports competitive cooldowns as game bans: they never show, notify or enter the
-// history; a ban that lasts does.
-func TestGameBanWaits(t *testing.T) {
+// A VAC ban comes before a game ban: it keeps its date when a game ban follows, and takes over
+// from an earlier one.
+func TestVACFirst(t *testing.T) {
 	ctx := context.Background()
 	st := openTest(t)
 	id, _, _ := st.AddDemo(ctx, []byte("demo"))
@@ -121,51 +112,42 @@ func TestGameBanWaits(t *testing.T) {
 		t.Fatal(err)
 	}
 	start := time.Date(2026, 10, 1, 20, 0, 0, 0, time.UTC)
-	// check syncs a player on a day and says how many bans notified, if they show as banned, and
-	// the length of their ban history.
-	check := func(day int, b BanState) [3]int {
-		t.Helper()
-		notify, err := st.SaveSync(ctx, start.Add(time.Duration(day)*24*time.Hour), []int64{b.SteamID}, nil, []BanState{b})
-		if err != nil {
-			t.Fatal(err)
-		}
-		info, err := st.SteamInfo(ctx, b.SteamID)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return [3]int{len(notify), map[bool]int{true: 1}[info.Banned], len(info.History)}
-	}
+	day := func(n int) time.Time { return start.Add(time.Duration(n) * 24 * time.Hour) }
 	for _, c := range []struct {
-		name string
-		day  int
-		b    BanState
-		want [3]int
+		name        string
+		day         int
+		b           BanState
+		notified    int
+		vac         bool
+		since, bans int // the ban's day (-1: not banned) and the length of the history
 	}{
-		{"clean", 0, BanState{SteamID: alice}, [3]int{}},
-		{"cooldown", 1, BanState{SteamID: alice, GameBans: 1}, [3]int{}},
-		{"cooldown over", 8, BanState{SteamID: alice}, [3]int{}},
-		{"second cooldown", 20, BanState{SteamID: alice, GameBans: 1}, [3]int{}},
-		{"a third in its place", 35, BanState{SteamID: alice, GameBans: 1, DaysSinceLastBan: 1}, [3]int{}},
-		{"not 30 days yet", 60, BanState{SteamID: alice, GameBans: 1, DaysSinceLastBan: 26}, [3]int{}},
-		{"lasted", 64, BanState{SteamID: alice, GameBans: 1, DaysSinceLastBan: 30}, [3]int{1, 1, 1}},
-		{"cooldown on top", 70, BanState{SteamID: alice, GameBans: 2}, [3]int{0, 1, 1}},
-		{"cooldown on top over", 80, BanState{SteamID: alice, GameBans: 1, DaysSinceLastBan: 46}, [3]int{0, 1, 1}},
-		{"unbanned", 90, BanState{SteamID: alice}, [3]int{0, 0, 2}},
-
-		{"first check, recent", 0, BanState{SteamID: bob, GameBans: 1, DaysSinceLastBan: 5}, [3]int{}},
-		{"first check's lasted: silent", 25, BanState{SteamID: bob, GameBans: 1, DaysSinceLastBan: 30}, [3]int{0, 1, 1}},
-
-		{"first check, old", 0, BanState{SteamID: carol, GameBans: 1, DaysSinceLastBan: 400}, [3]int{0, 1, 1}},
-		{"VAC ban at once", 1, BanState{SteamID: carol, VAC: true, GameBans: 1}, [3]int{1, 1, 2}},
+		{"clean", 0, BanState{SteamID: alice}, 0, false, -1, 0},
+		{"game ban", 1, BanState{SteamID: alice, GameBans: 1}, 1, false, 1, 1},
+		{"no change", 2, BanState{SteamID: alice, GameBans: 1, DaysSinceLastBan: 1}, 0, false, 1, 1},
+		{"VAC ban on top", 5, BanState{SteamID: alice, GameBans: 1, VAC: true}, 1, true, 5, 2},
+		{"another game ban", 9, BanState{SteamID: alice, GameBans: 2, VAC: true}, 1, true, 5, 3},
+		{"all lifted", 12, BanState{SteamID: alice}, 1, false, -1, 4},
+		{"first check finds an old one", 40, BanState{SteamID: bob, GameBans: 1, DaysSinceLastBan: 30}, 0, false, 10, 1},
 	} {
-		if got := check(c.day, c.b); got != c.want {
-			t.Errorf("%s: notified, banned, history = %v, want %v", c.name, got, c.want)
+		notify, err := st.SaveSync(ctx, day(c.day), []int64{c.b.SteamID}, nil, []BanState{c.b})
+		if err != nil {
+			t.Fatal(err)
+		}
+		info, _ := st.SteamInfo(ctx, c.b.SteamID)
+		var since sql.NullInt64
+		if err := st.read.QueryRow(`SELECT banned_since FROM players WHERE steam_id = ?`, c.b.SteamID).Scan(&since); err != nil {
+			t.Fatal(err)
+		}
+		want := sql.NullInt64{}
+		if c.since >= 0 {
+			want = sql.NullInt64{Int64: day(c.since).UnixMilli(), Valid: true}
+		}
+		if len(notify) != c.notified || info.VAC != c.vac || info.Banned != want.Valid || since != want || len(info.History) != c.bans {
+			t.Errorf("%s: notified %v, %+v, since %v", c.name, notify, info, since)
 		}
 	}
-	// The Banned tab's status line: everyone checked, alice's last on day 90; then a cooldown waits.
-	check(91, BanState{SteamID: carol, VAC: true, GameBans: 2})
-	if s, err := st.BanSyncStatus(ctx); err != nil || s.Players != 3 || s.Checked != 3 || s.WaitingGameBans != 1 ||
-		!s.LastCheck.Equal(start.Add(91*24*time.Hour)) {
+	// The Banned tab's status line: alice and bob checked, bob last.
+	if s, err := st.BanSyncStatus(ctx); err != nil || s.Players != 3 || s.Checked != 2 || !s.LastCheck.Equal(day(40)) {
 		t.Errorf("status: %+v, %v", s, err)
 	}
 }

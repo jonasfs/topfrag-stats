@@ -357,17 +357,27 @@ func (s *playerService) GetBannedPlayers(ctx context.Context, req *connect.Reque
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
+	unbanned, err := s.store.UnbannedPlayers(ctx, f)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
 	res := &tfparserv1.GetBannedPlayersResponse{}
-	for _, p := range list {
+	for _, p := range append(list, unbanned...) {
+		lifted := !p.UnbannedAt.IsZero()
 		b := &tfparserv1.BannedPlayer{
 			Player: &tfparserv1.PlayerSummary{SteamId: uint64(p.SteamID), CurrentName: p.Name, AvatarUrl: p.AvatarURL,
-				MatchCount: int32(p.Matches), Banned: true, VacBanned: p.VAC},
+				MatchCount: int32(p.Matches), Banned: !lifted, VacBanned: p.VAC && !lifted},
 			BannedAt: timestamppb.New(p.BannedAt), Vac: p.VAC, LastSeen: timestamppb.New(p.LastSeen), Matches: int32(p.Matches),
 		}
 		if p.OnlyMatch != 0 {
 			b.OnlyMatchId = strconv.FormatInt(p.OnlyMatch, 10)
 		}
-		res.Players = append(res.Players, b)
+		if lifted {
+			b.UnbannedAt = timestamppb.New(p.UnbannedAt)
+			res.Unbanned = append(res.Unbanned, b)
+		} else {
+			res.Players = append(res.Players, b)
+		}
 	}
 	if res.Sync, err = s.banSync(ctx); err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
@@ -381,7 +391,7 @@ func (s *playerService) banSync(ctx context.Context) (*tfparserv1.BanSyncStatus,
 	if err != nil {
 		return nil, err
 	}
-	out := &tfparserv1.BanSyncStatus{Players: int32(st.Players), Checked: int32(st.Checked), WaitingGameBans: int32(st.WaitingGameBans)}
+	out := &tfparserv1.BanSyncStatus{Players: int32(st.Players), Checked: int32(st.Checked)}
 	if !st.LastCheck.IsZero() {
 		out.LastCheck = timestamppb.New(st.LastCheck)
 	}

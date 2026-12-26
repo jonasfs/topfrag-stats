@@ -2498,7 +2498,9 @@ type GetBannedPlayersResponse struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Players []*BannedPlayer        `protobuf:"bytes,1,rep,name=players,proto3" json:"players,omitempty"`
 	// How the ban checks are doing, over the whole library.
-	Sync          *BanSyncStatus `protobuf:"bytes,2,opt,name=sync,proto3" json:"sync,omitempty"`
+	Sync *BanSyncStatus `protobuf:"bytes,2,opt,name=sync,proto3" json:"sync,omitempty"`
+	// Those whose ban was lifted and who have no other, latest lifted first.
+	Unbanned      []*BannedPlayer `protobuf:"bytes,3,rep,name=unbanned,proto3" json:"unbanned,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2547,14 +2549,19 @@ func (x *GetBannedPlayersResponse) GetSync() *BanSyncStatus {
 	return nil
 }
 
+func (x *GetBannedPlayersResponse) GetUnbanned() []*BannedPlayer {
+	if x != nil {
+		return x.Unbanned
+	}
+	return nil
+}
+
 // The Steam sync's ban checks.
 type BanSyncStatus struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Players   int32                  `protobuf:"varint,1,opt,name=players,proto3" json:"players,omitempty"`                     // in the library
 	Checked   int32                  `protobuf:"varint,2,opt,name=checked,proto3" json:"checked,omitempty"`                     // checked at least once
 	LastCheck *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=last_check,json=lastCheck,proto3" json:"last_check,omitempty"` // unset before the first
-	// New game bans not yet 30 days old: they may be cooldowns, so they don't show yet.
-	WaitingGameBans int32 `protobuf:"varint,4,opt,name=waiting_game_bans,json=waitingGameBans,proto3" json:"waiting_game_bans,omitempty"`
 	// Why no checks run now, or STOPPED_UNSPECIFIED while they do.
 	Stopped       BanSyncStatus_Stopped `protobuf:"varint,5,opt,name=stopped,proto3,enum=tfparser.v1.BanSyncStatus_Stopped" json:"stopped,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2612,13 +2619,6 @@ func (x *BanSyncStatus) GetLastCheck() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *BanSyncStatus) GetWaitingGameBans() int32 {
-	if x != nil {
-		return x.WaitingGameBans
-	}
-	return 0
-}
-
 func (x *BanSyncStatus) GetStopped() BanSyncStatus_Stopped {
 	if x != nil {
 		return x.Stopped
@@ -2639,7 +2639,9 @@ type BannedPlayer struct {
 	// Their selected demos before the ban.
 	Matches int32 `protobuf:"varint,5,opt,name=matches,proto3" json:"matches,omitempty"`
 	// Set when matches is 1: that match, which a click opens instead of the profile.
-	OnlyMatchId   string `protobuf:"bytes,6,opt,name=only_match_id,json=onlyMatchId,proto3" json:"only_match_id,omitempty"`
+	OnlyMatchId string `protobuf:"bytes,6,opt,name=only_match_id,json=onlyMatchId,proto3" json:"only_match_id,omitempty"`
+	// When the ban was noticed lifted; unset for a current ban.
+	UnbannedAt    *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=unbanned_at,json=unbannedAt,proto3" json:"unbanned_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2714,6 +2716,13 @@ func (x *BannedPlayer) GetOnlyMatchId() string {
 		return x.OnlyMatchId
 	}
 	return ""
+}
+
+func (x *BannedPlayer) GetUnbannedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UnbannedAt
+	}
+	return nil
 }
 
 type GetWeaponStatsRequest struct {
@@ -4257,30 +4266,32 @@ const file_tfparser_v1_player_proto_rawDesc = "" +
 	"\x19SetTeammateHiddenResponse\"f\n" +
 	"\x17GetBannedPlayersRequest\x12\x19\n" +
 	"\bsteam_id\x18\x01 \x01(\x06R\asteamId\x120\n" +
-	"\x06filter\x18\x02 \x01(\v2\x18.tfparser.v1.MatchFilterR\x06filter\"\x7f\n" +
+	"\x06filter\x18\x02 \x01(\v2\x18.tfparser.v1.MatchFilterR\x06filter\"\xb6\x01\n" +
 	"\x18GetBannedPlayersResponse\x123\n" +
 	"\aplayers\x18\x01 \x03(\v2\x19.tfparser.v1.BannedPlayerR\aplayers\x12.\n" +
-	"\x04sync\x18\x02 \x01(\v2\x1a.tfparser.v1.BanSyncStatusR\x04sync\"\xe7\x02\n" +
+	"\x04sync\x18\x02 \x01(\v2\x1a.tfparser.v1.BanSyncStatusR\x04sync\x125\n" +
+	"\bunbanned\x18\x03 \x03(\v2\x19.tfparser.v1.BannedPlayerR\bunbanned\"\xc1\x02\n" +
 	"\rBanSyncStatus\x12\x18\n" +
 	"\aplayers\x18\x01 \x01(\x05R\aplayers\x12\x18\n" +
 	"\achecked\x18\x02 \x01(\x05R\achecked\x129\n" +
 	"\n" +
-	"last_check\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\tlastCheck\x12*\n" +
-	"\x11waiting_game_bans\x18\x04 \x01(\x05R\x0fwaitingGameBans\x12<\n" +
+	"last_check\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\tlastCheck\x12<\n" +
 	"\astopped\x18\x05 \x01(\x0e2\".tfparser.v1.BanSyncStatus.StoppedR\astopped\"}\n" +
 	"\aStopped\x12\x17\n" +
 	"\x13STOPPED_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eSTOPPED_NO_KEY\x10\x01\x12\x13\n" +
 	"\x0fSTOPPED_OFFLINE\x10\x02\x12\x17\n" +
 	"\x13STOPPED_KEY_REFUSED\x10\x03\x12\x17\n" +
-	"\x13STOPPED_UNREACHABLE\x10\x04\"\x84\x02\n" +
+	"\x13STOPPED_UNREACHABLE\x10\x04J\x04\b\x04\x10\x05\"\xc1\x02\n" +
 	"\fBannedPlayer\x122\n" +
 	"\x06player\x18\x01 \x01(\v2\x1a.tfparser.v1.PlayerSummaryR\x06player\x127\n" +
 	"\tbanned_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\bbannedAt\x12\x10\n" +
 	"\x03vac\x18\x03 \x01(\bR\x03vac\x127\n" +
 	"\tlast_seen\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\blastSeen\x12\x18\n" +
 	"\amatches\x18\x05 \x01(\x05R\amatches\x12\"\n" +
-	"\ronly_match_id\x18\x06 \x01(\tR\vonlyMatchId\"d\n" +
+	"\ronly_match_id\x18\x06 \x01(\tR\vonlyMatchId\x12;\n" +
+	"\vunbanned_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"unbannedAt\"d\n" +
 	"\x15GetWeaponStatsRequest\x12\x19\n" +
 	"\bsteam_id\x18\x01 \x01(\x06R\asteamId\x120\n" +
 	"\x06filter\x18\x02 \x01(\v2\x18.tfparser.v1.MatchFilterR\x06filter\"v\n" +
@@ -4539,66 +4550,68 @@ var file_tfparser_v1_player_proto_depIdxs = []int32{
 	50, // 31: tfparser.v1.GetBannedPlayersRequest.filter:type_name -> tfparser.v1.MatchFilter
 	34, // 32: tfparser.v1.GetBannedPlayersResponse.players:type_name -> tfparser.v1.BannedPlayer
 	33, // 33: tfparser.v1.GetBannedPlayersResponse.sync:type_name -> tfparser.v1.BanSyncStatus
-	49, // 34: tfparser.v1.BanSyncStatus.last_check:type_name -> google.protobuf.Timestamp
-	4,  // 35: tfparser.v1.BanSyncStatus.stopped:type_name -> tfparser.v1.BanSyncStatus.Stopped
-	19, // 36: tfparser.v1.BannedPlayer.player:type_name -> tfparser.v1.PlayerSummary
-	49, // 37: tfparser.v1.BannedPlayer.banned_at:type_name -> google.protobuf.Timestamp
-	49, // 38: tfparser.v1.BannedPlayer.last_seen:type_name -> google.protobuf.Timestamp
-	50, // 39: tfparser.v1.GetWeaponStatsRequest.filter:type_name -> tfparser.v1.MatchFilter
-	37, // 40: tfparser.v1.GetWeaponStatsResponse.weapons:type_name -> tfparser.v1.WeaponStats
-	38, // 41: tfparser.v1.WeaponStats.kills_per_round:type_name -> tfparser.v1.WeaponRate
-	38, // 42: tfparser.v1.WeaponStats.damage_per_round:type_name -> tfparser.v1.WeaponRate
-	38, // 43: tfparser.v1.WeaponStats.accuracy_pct:type_name -> tfparser.v1.WeaponRate
-	38, // 44: tfparser.v1.WeaponStats.headshot_pct:type_name -> tfparser.v1.WeaponRate
-	38, // 45: tfparser.v1.WeaponStats.opening_kills_per_round:type_name -> tfparser.v1.WeaponRate
-	38, // 46: tfparser.v1.WeaponStats.opening_deaths_per_round:type_name -> tfparser.v1.WeaponRate
-	38, // 47: tfparser.v1.WeaponStats.deaths_per_round:type_name -> tfparser.v1.WeaponRate
-	38, // 48: tfparser.v1.WeaponStats.stopping_pct:type_name -> tfparser.v1.WeaponRate
-	38, // 49: tfparser.v1.WeaponStats.swing_pct:type_name -> tfparser.v1.WeaponRate
-	50, // 50: tfparser.v1.GetPlayerFundamentalsRequest.filter:type_name -> tfparser.v1.MatchFilter
-	44, // 51: tfparser.v1.GetPlayerFundamentalsResponse.fundamentals:type_name -> tfparser.v1.Fundamentals
-	43, // 52: tfparser.v1.GetTierFundamentalsResponse.tiers:type_name -> tfparser.v1.TierFundamentals
-	44, // 53: tfparser.v1.TierFundamentals.fundamentals:type_name -> tfparser.v1.Fundamentals
-	45, // 54: tfparser.v1.Fundamentals.ct:type_name -> tfparser.v1.SideFundamentals
-	45, // 55: tfparser.v1.Fundamentals.t:type_name -> tfparser.v1.SideFundamentals
-	54, // 56: tfparser.v1.Fundamentals.aim:type_name -> tfparser.v1.AimStats
-	48, // 57: tfparser.v1.GetActivityResponse.matches:type_name -> tfparser.v1.ActivityMatch
-	49, // 58: tfparser.v1.ActivityMatch.played_at:type_name -> google.protobuf.Timestamp
-	55, // 59: tfparser.v1.ActivityMatch.result:type_name -> tfparser.v1.MatchResult
-	56, // 60: tfparser.v1.ActivityMatch.game:type_name -> tfparser.v1.Game
-	7,  // 61: tfparser.v1.PlayerService.GetPlayer:input_type -> tfparser.v1.GetPlayerRequest
-	11, // 62: tfparser.v1.PlayerService.GetPlayerStats:input_type -> tfparser.v1.GetPlayerStatsRequest
-	15, // 63: tfparser.v1.PlayerService.GetHeadToHead:input_type -> tfparser.v1.GetHeadToHeadRequest
-	17, // 64: tfparser.v1.PlayerService.SearchPlayers:input_type -> tfparser.v1.SearchPlayersRequest
-	20, // 65: tfparser.v1.PlayerService.GetMapStats:input_type -> tfparser.v1.GetMapStatsRequest
-	23, // 66: tfparser.v1.PlayerService.GetMapWinRecord:input_type -> tfparser.v1.GetMapWinRecordRequest
-	26, // 67: tfparser.v1.PlayerService.GetTeammates:input_type -> tfparser.v1.GetTeammatesRequest
-	29, // 68: tfparser.v1.PlayerService.SetTeammateHidden:input_type -> tfparser.v1.SetTeammateHiddenRequest
-	31, // 69: tfparser.v1.PlayerService.GetBannedPlayers:input_type -> tfparser.v1.GetBannedPlayersRequest
-	5,  // 70: tfparser.v1.PlayerService.GetAvatar:input_type -> tfparser.v1.GetAvatarRequest
-	35, // 71: tfparser.v1.PlayerService.GetWeaponStats:input_type -> tfparser.v1.GetWeaponStatsRequest
-	39, // 72: tfparser.v1.PlayerService.GetPlayerFundamentals:input_type -> tfparser.v1.GetPlayerFundamentalsRequest
-	41, // 73: tfparser.v1.PlayerService.GetTierFundamentals:input_type -> tfparser.v1.GetTierFundamentalsRequest
-	46, // 74: tfparser.v1.PlayerService.GetActivity:input_type -> tfparser.v1.GetActivityRequest
-	8,  // 75: tfparser.v1.PlayerService.GetPlayer:output_type -> tfparser.v1.GetPlayerResponse
-	12, // 76: tfparser.v1.PlayerService.GetPlayerStats:output_type -> tfparser.v1.GetPlayerStatsResponse
-	16, // 77: tfparser.v1.PlayerService.GetHeadToHead:output_type -> tfparser.v1.GetHeadToHeadResponse
-	18, // 78: tfparser.v1.PlayerService.SearchPlayers:output_type -> tfparser.v1.SearchPlayersResponse
-	21, // 79: tfparser.v1.PlayerService.GetMapStats:output_type -> tfparser.v1.GetMapStatsResponse
-	24, // 80: tfparser.v1.PlayerService.GetMapWinRecord:output_type -> tfparser.v1.GetMapWinRecordResponse
-	27, // 81: tfparser.v1.PlayerService.GetTeammates:output_type -> tfparser.v1.GetTeammatesResponse
-	30, // 82: tfparser.v1.PlayerService.SetTeammateHidden:output_type -> tfparser.v1.SetTeammateHiddenResponse
-	32, // 83: tfparser.v1.PlayerService.GetBannedPlayers:output_type -> tfparser.v1.GetBannedPlayersResponse
-	6,  // 84: tfparser.v1.PlayerService.GetAvatar:output_type -> tfparser.v1.GetAvatarResponse
-	36, // 85: tfparser.v1.PlayerService.GetWeaponStats:output_type -> tfparser.v1.GetWeaponStatsResponse
-	40, // 86: tfparser.v1.PlayerService.GetPlayerFundamentals:output_type -> tfparser.v1.GetPlayerFundamentalsResponse
-	42, // 87: tfparser.v1.PlayerService.GetTierFundamentals:output_type -> tfparser.v1.GetTierFundamentalsResponse
-	47, // 88: tfparser.v1.PlayerService.GetActivity:output_type -> tfparser.v1.GetActivityResponse
-	75, // [75:89] is the sub-list for method output_type
-	61, // [61:75] is the sub-list for method input_type
-	61, // [61:61] is the sub-list for extension type_name
-	61, // [61:61] is the sub-list for extension extendee
-	0,  // [0:61] is the sub-list for field type_name
+	34, // 34: tfparser.v1.GetBannedPlayersResponse.unbanned:type_name -> tfparser.v1.BannedPlayer
+	49, // 35: tfparser.v1.BanSyncStatus.last_check:type_name -> google.protobuf.Timestamp
+	4,  // 36: tfparser.v1.BanSyncStatus.stopped:type_name -> tfparser.v1.BanSyncStatus.Stopped
+	19, // 37: tfparser.v1.BannedPlayer.player:type_name -> tfparser.v1.PlayerSummary
+	49, // 38: tfparser.v1.BannedPlayer.banned_at:type_name -> google.protobuf.Timestamp
+	49, // 39: tfparser.v1.BannedPlayer.last_seen:type_name -> google.protobuf.Timestamp
+	49, // 40: tfparser.v1.BannedPlayer.unbanned_at:type_name -> google.protobuf.Timestamp
+	50, // 41: tfparser.v1.GetWeaponStatsRequest.filter:type_name -> tfparser.v1.MatchFilter
+	37, // 42: tfparser.v1.GetWeaponStatsResponse.weapons:type_name -> tfparser.v1.WeaponStats
+	38, // 43: tfparser.v1.WeaponStats.kills_per_round:type_name -> tfparser.v1.WeaponRate
+	38, // 44: tfparser.v1.WeaponStats.damage_per_round:type_name -> tfparser.v1.WeaponRate
+	38, // 45: tfparser.v1.WeaponStats.accuracy_pct:type_name -> tfparser.v1.WeaponRate
+	38, // 46: tfparser.v1.WeaponStats.headshot_pct:type_name -> tfparser.v1.WeaponRate
+	38, // 47: tfparser.v1.WeaponStats.opening_kills_per_round:type_name -> tfparser.v1.WeaponRate
+	38, // 48: tfparser.v1.WeaponStats.opening_deaths_per_round:type_name -> tfparser.v1.WeaponRate
+	38, // 49: tfparser.v1.WeaponStats.deaths_per_round:type_name -> tfparser.v1.WeaponRate
+	38, // 50: tfparser.v1.WeaponStats.stopping_pct:type_name -> tfparser.v1.WeaponRate
+	38, // 51: tfparser.v1.WeaponStats.swing_pct:type_name -> tfparser.v1.WeaponRate
+	50, // 52: tfparser.v1.GetPlayerFundamentalsRequest.filter:type_name -> tfparser.v1.MatchFilter
+	44, // 53: tfparser.v1.GetPlayerFundamentalsResponse.fundamentals:type_name -> tfparser.v1.Fundamentals
+	43, // 54: tfparser.v1.GetTierFundamentalsResponse.tiers:type_name -> tfparser.v1.TierFundamentals
+	44, // 55: tfparser.v1.TierFundamentals.fundamentals:type_name -> tfparser.v1.Fundamentals
+	45, // 56: tfparser.v1.Fundamentals.ct:type_name -> tfparser.v1.SideFundamentals
+	45, // 57: tfparser.v1.Fundamentals.t:type_name -> tfparser.v1.SideFundamentals
+	54, // 58: tfparser.v1.Fundamentals.aim:type_name -> tfparser.v1.AimStats
+	48, // 59: tfparser.v1.GetActivityResponse.matches:type_name -> tfparser.v1.ActivityMatch
+	49, // 60: tfparser.v1.ActivityMatch.played_at:type_name -> google.protobuf.Timestamp
+	55, // 61: tfparser.v1.ActivityMatch.result:type_name -> tfparser.v1.MatchResult
+	56, // 62: tfparser.v1.ActivityMatch.game:type_name -> tfparser.v1.Game
+	7,  // 63: tfparser.v1.PlayerService.GetPlayer:input_type -> tfparser.v1.GetPlayerRequest
+	11, // 64: tfparser.v1.PlayerService.GetPlayerStats:input_type -> tfparser.v1.GetPlayerStatsRequest
+	15, // 65: tfparser.v1.PlayerService.GetHeadToHead:input_type -> tfparser.v1.GetHeadToHeadRequest
+	17, // 66: tfparser.v1.PlayerService.SearchPlayers:input_type -> tfparser.v1.SearchPlayersRequest
+	20, // 67: tfparser.v1.PlayerService.GetMapStats:input_type -> tfparser.v1.GetMapStatsRequest
+	23, // 68: tfparser.v1.PlayerService.GetMapWinRecord:input_type -> tfparser.v1.GetMapWinRecordRequest
+	26, // 69: tfparser.v1.PlayerService.GetTeammates:input_type -> tfparser.v1.GetTeammatesRequest
+	29, // 70: tfparser.v1.PlayerService.SetTeammateHidden:input_type -> tfparser.v1.SetTeammateHiddenRequest
+	31, // 71: tfparser.v1.PlayerService.GetBannedPlayers:input_type -> tfparser.v1.GetBannedPlayersRequest
+	5,  // 72: tfparser.v1.PlayerService.GetAvatar:input_type -> tfparser.v1.GetAvatarRequest
+	35, // 73: tfparser.v1.PlayerService.GetWeaponStats:input_type -> tfparser.v1.GetWeaponStatsRequest
+	39, // 74: tfparser.v1.PlayerService.GetPlayerFundamentals:input_type -> tfparser.v1.GetPlayerFundamentalsRequest
+	41, // 75: tfparser.v1.PlayerService.GetTierFundamentals:input_type -> tfparser.v1.GetTierFundamentalsRequest
+	46, // 76: tfparser.v1.PlayerService.GetActivity:input_type -> tfparser.v1.GetActivityRequest
+	8,  // 77: tfparser.v1.PlayerService.GetPlayer:output_type -> tfparser.v1.GetPlayerResponse
+	12, // 78: tfparser.v1.PlayerService.GetPlayerStats:output_type -> tfparser.v1.GetPlayerStatsResponse
+	16, // 79: tfparser.v1.PlayerService.GetHeadToHead:output_type -> tfparser.v1.GetHeadToHeadResponse
+	18, // 80: tfparser.v1.PlayerService.SearchPlayers:output_type -> tfparser.v1.SearchPlayersResponse
+	21, // 81: tfparser.v1.PlayerService.GetMapStats:output_type -> tfparser.v1.GetMapStatsResponse
+	24, // 82: tfparser.v1.PlayerService.GetMapWinRecord:output_type -> tfparser.v1.GetMapWinRecordResponse
+	27, // 83: tfparser.v1.PlayerService.GetTeammates:output_type -> tfparser.v1.GetTeammatesResponse
+	30, // 84: tfparser.v1.PlayerService.SetTeammateHidden:output_type -> tfparser.v1.SetTeammateHiddenResponse
+	32, // 85: tfparser.v1.PlayerService.GetBannedPlayers:output_type -> tfparser.v1.GetBannedPlayersResponse
+	6,  // 86: tfparser.v1.PlayerService.GetAvatar:output_type -> tfparser.v1.GetAvatarResponse
+	36, // 87: tfparser.v1.PlayerService.GetWeaponStats:output_type -> tfparser.v1.GetWeaponStatsResponse
+	40, // 88: tfparser.v1.PlayerService.GetPlayerFundamentals:output_type -> tfparser.v1.GetPlayerFundamentalsResponse
+	42, // 89: tfparser.v1.PlayerService.GetTierFundamentals:output_type -> tfparser.v1.GetTierFundamentalsResponse
+	47, // 90: tfparser.v1.PlayerService.GetActivity:output_type -> tfparser.v1.GetActivityResponse
+	77, // [77:91] is the sub-list for method output_type
+	63, // [63:77] is the sub-list for method input_type
+	63, // [63:63] is the sub-list for extension type_name
+	63, // [63:63] is the sub-list for extension extendee
+	0,  // [0:63] is the sub-list for field type_name
 }
 
 func init() { file_tfparser_v1_player_proto_init() }

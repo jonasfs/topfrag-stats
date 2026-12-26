@@ -116,6 +116,8 @@ pub enum Msg {
     /// The own profile's Banned tab.
     Banned(u64, client::Result<pb::GetBannedPlayersResponse>),
     SortBanned(BanColumn),
+    /// Whether the Banned tab also lists the players unbanned since.
+    ShowUnbanned(bool),
     BannedGoTo(usize),
     /// Handled by the navigation: open a banned player's profile on all their matches, whatever
     /// this profile's filters (a Banned row with several demos).
@@ -290,6 +292,7 @@ pub struct View {
     mate_first: usize,
     ban_first: usize,
     ban_sort: (BanColumn, bool),
+    ban_lifted: bool,
     map_sort: (MapColumn, bool),
     activity_both: bool,
     weapons: crate::weapons::View,
@@ -303,6 +306,8 @@ impl View {
             format!("the {} tab", to.tab.name())
         } else if self.filter != to.filter {
             "the other filters".into()
+        } else if self.ban_lifted != to.ban_lifted {
+            if to.ban_lifted { "with the unbanned players" } else { "without the unbanned players" }.into()
         } else if (self.sort, self.map_sort, self.ban_sort) != (to.sort, to.map_sort, to.ban_sort) {
             "the other order".into()
         } else if (self.first, self.mate_first, self.ban_first) != (to.first, to.mate_first, to.ban_first) {
@@ -371,6 +376,9 @@ pub struct Profile {
     teammates: Option<pb::GetTeammatesResponse>,
     /// The Banned tab's players (own profile only), its order (column, descending) and first row.
     banned: Option<Vec<pb::BannedPlayer>>,
+    /// Those whose ban was lifted, and whether the tab lists them too.
+    unbanned: Vec<pb::BannedPlayer>,
+    ban_lifted: bool,
     /// The ban checks' status, for the Banned tab's status line.
     ban_sync: Option<pb::BanSyncStatus>,
     ban_sort: (BanColumn, bool),
@@ -433,6 +441,8 @@ impl Profile {
             game_checked: false,
             teammates: None,
             banned: None,
+            unbanned: Vec::new(),
+            ban_lifted: cfg!(debug_assertions) && std::env::var("TFPARSER_UI_BANNED").is_ok_and(|v| v == "unbanned"),
             ban_sync: None,
             ban_sort: (BanColumn::BannedOn, true),
             ban_first: 0,
@@ -797,19 +807,21 @@ impl Profile {
                 return self.reload();
             }
             Msg::Banned(g, r) if g == self.generation => {
-                let (list, sync) = match r {
-                    Ok(r) => (Some(r.players), r.sync),
-                    Err(_) => (None, None),
+                let (list, unbanned, sync) = match r {
+                    Ok(r) => (Some(r.players), r.unbanned, r.sync),
+                    Err(_) => (None, Vec::new(), None),
                 };
                 self.ban_sync = sync;
                 let ids: Vec<u64> = list
                     .iter()
                     .flatten()
+                    .chain(&unbanned)
                     .filter_map(|b| b.player.as_ref())
                     .filter(|p| !p.avatar_url.is_empty())
                     .map(|p| p.steam_id)
                     .collect();
                 self.banned = list;
+                self.unbanned = unbanned;
                 return crate::avatars::fetch(ids, Msg::Redraw);
             }
             Msg::Banned(..) => {}
@@ -817,6 +829,10 @@ impl Profile {
                 // Same column again flips the order; a new one starts with the biggest or newest
                 // first (A–Z for names).
                 self.ban_sort = if self.ban_sort.0 == c { (c, !self.ban_sort.1) } else { (c, c != BanColumn::Player) };
+                self.ban_first = 0;
+            }
+            Msg::ShowUnbanned(on) => {
+                self.ban_lifted = on;
                 self.ban_first = 0;
             }
             Msg::BannedGoTo(row) => self.ban_first = row,
@@ -1123,6 +1139,7 @@ impl Profile {
             mate_first: self.mate_first,
             ban_first: self.ban_first,
             ban_sort: self.ban_sort,
+            ban_lifted: self.ban_lifted,
             map_sort: self.map_sort,
             activity_both: self.activity_both,
             weapons: self.weapons.seen(),
@@ -1144,6 +1161,7 @@ impl Profile {
         self.mate_first = v.mate_first;
         self.ban_first = v.ban_first;
         self.ban_sort = v.ban_sort;
+        self.ban_lifted = v.ban_lifted;
         self.map_sort = v.map_sort;
         self.activity_both = v.activity_both;
         self.weapons.restore(v.weapons);
@@ -1333,6 +1351,9 @@ impl Profile {
         if let Some(stat) = self.banned_stat() {
             r = r.push(stat);
         }
+        if let Some(toggle) = self.unbanned_toggle() {
+            r = r.push(toggle);
+        }
         if f.any() {
             r = r.push(button(text("Clear all").size(14)).on_press(Msg::ClearAll).padding(0).style(style::link));
         }
@@ -1378,6 +1399,21 @@ impl Profile {
         let both = self.activity_both;
         let matches: Vec<pb::ActivityMatch> = self.activity_matches.iter().filter(|m| both || m.game == game).cloned().collect();
         self.activity = crate::calendar::Activity::new(&matches);
+    }
+
+    /// The Banned tab's "Show unbanned", beside the count: off, the tab has current bans only.
+    fn unbanned_toggle(&self) -> Option<Element<'_, Msg>> {
+        if self.tab != Tab::Banned || self.banned.is_none() {
+            return None;
+        }
+        let on = self.ban_lifted;
+        let toggle = button(text("Show unbanned").size(14)).on_press(Msg::ShowUnbanned(!on)).padding([6, 12]).style(style::toggle(on));
+        let tip = match self.unbanned.len() {
+            0 => "Nobody banned after these demos has been unbanned since.".to_string(),
+            1 => "1 player banned after these demos has been unbanned since.".to_string(),
+            n => format!("{n} players banned after these demos have been unbanned since."),
+        };
+        Some(iced::widget::tooltip(toggle, container(text(tip).size(13)).padding(8).style(style::menu), iced::widget::tooltip::Position::Bottom).into())
     }
 
     /// "⚠ 4 banned players", on the own profile only: the rows of the
@@ -1828,27 +1864,23 @@ impl Profile {
     /// The Teammates tab: the solo matches, then each regular teammate, over the selected matches;
     /// clicking a row filters the matches to it. Hide removes a stranger from the group.
     /// The Banned tab: every player in the library banned after a demo
-    /// they're in, newest ban first. A row opens the match when there's one demo of them, else
-    /// their profile.
+    /// they're in, newest ban first, with "Show unbanned" also those unbanned since. A row opens the match
+    /// when there's one demo of them, else their profile.
     fn banned_view<'a>(&'a self) -> Element<'a, Msg> {
         let Some(list) = &self.banned else { return text("Loading banned players…").color(style::MUTED).into() };
         let status = self.ban_sync.as_ref().map(ban_sync_line);
-        if list.is_empty() {
+        let mut sorted: Vec<&pb::BannedPlayer> = list.iter().chain(self.unbanned.iter().filter(|_| self.ban_lifted)).collect();
+        if sorted.is_empty() {
             let empty = container(text("Nobody in these demos was banned after them.").color(style::MUTED)).padding(12);
-            let mut c = column![empty].spacing(6);
-            if let Some(status) = status {
-                c = c.push(status);
-            }
-            return c.into();
+            return column![empty].push(status).spacing(6).into();
         }
         let secs = |t: &Option<prost_types::Timestamp>| t.as_ref().map_or(0, |t| t.seconds);
-        let mut sorted: Vec<&pb::BannedPlayer> = list.iter().collect();
         let name = |b: &pb::BannedPlayer| b.player.as_ref().map(|p| p.current_name.to_lowercase()).unwrap_or_default();
         sorted.sort_by(|a, b| {
             let o = match self.ban_sort.0 {
                 BanColumn::BannedOn => secs(&a.banned_at).cmp(&secs(&b.banned_at)),
                 BanColumn::Player => name(a).cmp(&name(b)),
-                BanColumn::Ban => a.vac.cmp(&b.vac),
+                BanColumn::Ban => (a.unbanned_at.is_none(), a.vac).cmp(&(b.unbanned_at.is_none(), b.vac)),
                 BanColumn::LastSeen => secs(&a.last_seen).cmp(&secs(&b.last_seen)),
                 BanColumn::TimeToBan => (secs(&a.banned_at) - secs(&a.last_seen)).cmp(&(secs(&b.banned_at) - secs(&b.last_seen))),
                 BanColumn::Matches => a.matches.cmp(&b.matches),
@@ -1876,6 +1908,8 @@ impl Profile {
         .padding([0, 12]);
         let ban_row = move |b: &'a pb::BannedPlayer| -> Element<'a, Msg> {
             let p = b.player.clone().unwrap_or_default();
+            let lifted = b.unbanned_at.is_some();
+            let badge = if lifted { style::unbanned_badge(b.vac, local_day(&b.unbanned_at)) } else { style::ban_badge(b.vac) };
             let cell = |t: String, w: u16| text(t).width(Length::FillPortion(w));
             let who = row![crate::avatars::view(p.steam_id, 24.0), text(p.current_name.clone())].spacing(10).align_y(Alignment::Center);
             let open = if b.only_match_id.is_empty() { Msg::OpenBannedPlayer(p.steam_id) } else { Msg::OpenMatch(b.only_match_id.clone()) };
@@ -1883,7 +1917,7 @@ impl Profile {
                 row![
                     cell(local_day(&b.banned_at), 2),
                     container(who).width(Length::FillPortion(4)),
-                    container(style::ban_badge(b.vac)).width(Length::FillPortion(2)),
+                    container(badge).width(Length::FillPortion(2)),
                     cell(local_day(&b.last_seen), 2),
                     cell(time_to_ban(secs(&b.banned_at) - secs(&b.last_seen)), 2),
                     cell(b.matches.to_string(), 1),
@@ -1896,25 +1930,20 @@ impl Profile {
             .padding([4, 12])
             .width(Length::Fill)
             .height(ROW_H)
-            .style(|_, status| {
+            .style(move |_, status| {
                 let bg = if matches!(status, button::Status::Hovered | button::Status::Pressed) { style::SURFACE_HIGH } else { style::SURFACE };
                 button::Style {
                     background: Some(bg.into()),
-                    text_color: style::TEXT,
+                    text_color: if lifted { style::MUTED } else { style::TEXT },
                     border: iced::Border { radius: style::RADIUS.into(), ..Default::default() },
                     ..button::Style::default()
                 }
             })
             .into()
         };
-        let note = text("Last seen is their last demo in your library before the ban. Bans are dated when TopFrag Stats noticed them: players not seen in the last 14 days are checked daily, so up to a day late. Game bans show once they have lasted 30 days: Steam reports competitive cooldowns as game bans too.")
-            .size(12)
-            .color(style::MUTED);
-        let mut c = column![].spacing(6).height(Length::Fill);
-        if let Some(status) = status {
-            c = c.push(status);
-        }
-        c.push(header).push(paged(sorted, self.ban_first, ban_row, Msg::BannedGoTo)).push(note).into()
+        let note = "Last seen is their last demo in your library before the ban. Bans are dated when TopFrag Stats noticed them: players not seen in the last 14 days are checked daily, so up to a day late.";
+        let note = text(note).size(12).color(style::MUTED);
+        column![].push(status).spacing(6).height(Length::Fill).push(header).push(paged(sorted, self.ban_first, ban_row, Msg::BannedGoTo)).push(note).into()
     }
 
     fn teammates_view<'a>(&'a self) -> Element<'a, Msg> {
@@ -2286,8 +2315,8 @@ const SUGGEST_DAYS: i64 = 90;
 
 /// The teammates with the most matches with their demo together over the last SUGGEST_DAYS days
 /// (regular teammates, as the Teammates tab counts them), for Played with's suggestions.
-/// The Banned tab's status line: whether the ban checks run, when the last one was, and the game
-/// bans waiting out their 30 days. Orange when no checks run, or none for over two hours (players
+/// The Banned tab's status line: whether the ban checks run, and when the last one was.
+/// Orange when no checks run, or none for over two hours (players
 /// seen in the last two weeks are checked hourly).
 fn ban_sync_line<'a>(s: &pb::BanSyncStatus) -> Element<'a, Msg> {
     use pb::ban_sync_status::Stopped;
@@ -2306,11 +2335,6 @@ fn ban_sync_line<'a>(s: &pb::BanSyncStatus) -> Element<'a, Msg> {
     };
     if let Some(last) = last {
         line += &format!(" Last check {last}.");
-    }
-    match s.waiting_game_bans {
-        0 => {}
-        1 => line += " 1 new game ban waiting out its 30 days.",
-        n => line += &format!(" {n} new game bans waiting out their 30 days."),
     }
     let warn = s.stopped() != Stopped::Unspecified || (stale && s.last_check.is_some());
     text(line).size(12).color(if warn { style::BRAND_ORANGE } else { style::MUTED }).into()
@@ -2538,7 +2562,11 @@ fn bans(history: &[pb::BanChange]) -> Option<Element<'static, Msg>> {
     let events = history.iter().map(|c| format!("{} {}", kind(c), date(c))).collect::<Vec<_>>().join(" · ");
     let status: Element<'static, Msg> = match last.kind() {
         pb::ban_change::Kind::Unbanned => text("Not banned now").size(14).color(style::MUTED).into(),
-        k => style::ban_badge(k == pb::ban_change::Kind::VacBanned),
+        _ => {
+            // A VAC ban comes first, also when a game ban followed it.
+            let now = history.iter().rev().take_while(|c| c.kind() != pb::ban_change::Kind::Unbanned);
+            style::ban_badge(now.into_iter().any(|c| c.kind() == pb::ban_change::Kind::VacBanned))
+        }
     };
     Some(row![status, text(events).size(14).color(style::MUTED)].spacing(10).align_y(Alignment::Center).into())
 }

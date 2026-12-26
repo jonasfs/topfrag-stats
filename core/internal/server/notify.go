@@ -51,7 +51,7 @@ func (n *notifier) notify(x *tfparserv1.Notification) {
 func (n *notifier) wanted(kind tfparserv1.Notification_Kind) bool {
 	s := n.settings().GetNotifications()
 	switch kind {
-	case tfparserv1.Notification_KIND_PLAYER_BANNED:
+	case tfparserv1.Notification_KIND_PLAYER_BANNED, tfparserv1.Notification_KIND_PLAYER_UNBANNED:
 		return s.GetNewBans()
 	case tfparserv1.Notification_KIND_STATS_READY:
 		return s.GetStatsReady()
