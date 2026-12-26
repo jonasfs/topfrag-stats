@@ -275,7 +275,7 @@ fn details(r: &pb::GetRoundResponse, e: &pb::RoundEvent) -> Vec<String> {
     out
 }
 
-/// "blinded by joninha 1.9 s earlier", or that it had just worn off.
+/// "blinded by Player 1.9 s earlier", or that it had just worn off.
 fn blind(r: &pb::GetRoundResponse, b: &pb::round_event::Blind) -> String {
     let (before, long) = (secs(&b.before), secs(&b.duration));
     let by = who(r, b.thrower_steam_id);
