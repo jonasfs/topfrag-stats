@@ -32,6 +32,8 @@ pub enum Msg {
     MovementLoaded(i32, client::Result<pb::GetRoundMovementResponse>),
     /// The round picked has had time to load: show what there is.
     RoundWaited(i32),
+    /// A round's events, or its summary.
+    Events(bool),
     /// The player whose movement the round's chart shows.
     MovementPlayer(u64),
     Watch,
@@ -54,6 +56,9 @@ const ROUND_MARGINS: f32 = 48.0 + 28.0 + 8.0 + 14.0;
 
 /// The header's height: the size of the map's picture.
 const HEADER_H: f32 = crate::mapicons::HEADER.1;
+
+/// The switch between a round's summary and its events, above them.
+const ROUND_SWITCH_H: f32 = 34.0;
 
 const SCROLL: &str = "match-view";
 
@@ -172,6 +177,8 @@ pub struct MatchView {
     cs2: Option<PathBuf>,
     /// The round open in the teams' place.
     round: Option<OpenRound>,
+    /// Whether rounds show their events, not the summary; kept from round to round.
+    events: bool,
     /// The player picked in the movement chart (parser 7), kept from round to round.
     movement_player: Option<u64>,
     /// The player clicked in the scoreboard, whose kills the timeline shows; None: you.
@@ -231,6 +238,8 @@ impl MatchView {
             error: None,
             cs2: None,
             round: None,
+            // Development only: start on the events (TFPARSER_UI_EVENTS), for screenshots.
+            events: cfg!(debug_assertions) && std::env::var_os("TFPARSER_UI_EVENTS").is_some(),
             movement_player: None,
             // Development only: another player's kills (TFPARSER_UI_PICK=<SteamID64>).
             picked: std::env::var("TFPARSER_UI_PICK").ok().filter(|_| cfg!(debug_assertions)).and_then(|v| v.parse().ok()),
@@ -461,6 +470,7 @@ impl MatchView {
                     }
                 }
             }
+            Msg::Events(on) => self.events = on,
             Msg::Watch => match self.watch_plan() {
                 Watch::Play(rel) => {
                     self.note = Some(launch(&rel));
@@ -541,8 +551,20 @@ impl MatchView {
                 let height = if self.tab == Tab::Duels { DUEL_LABELS_H } else { LABELS_H } + m.teams.iter().map(|t| team_height(t, z) + TEAM_GAP).sum::<f32>();
                 let inside: Element<'_, Msg> = match &self.round {
                     Some(OpenRound { shown: Some((detail, _)), .. }) => {
-                        let detail = container(round::view(detail, self.me, wide, width - ROUND_MARGINS)).padding(iced::Padding { right: 8.0, ..Default::default() });
-                        scrollable(detail).direction(style::thin()).style(style::scroll).height(height - TEAM_GAP).into()
+                        let choice = |label: &'static str, on: bool| button(text(label).size(13)).padding([3, 9]).style(style::toggle(self.events == on)).on_press(Msg::Events(on));
+                        let mut switch = row![choice("Summary", false), choice("Events", true)].spacing(6).align_y(Alignment::Center);
+                        let inside = if self.events {
+                            switch = switch.push(style::info(round::EVENTS_TIP));
+                            round::events(detail)
+                        } else {
+                            round::view(detail, self.me, wide, width - ROUND_MARGINS)
+                        };
+                        let inside = container(inside).padding(iced::Padding { right: 8.0, ..Default::default() });
+                        column![
+                            container(switch).height(ROUND_SWITCH_H),
+                            scrollable(inside).direction(style::thin()).style(style::scroll).height(height - TEAM_GAP - ROUND_SWITCH_H),
+                        ]
+                        .into()
                     }
                     Some(OpenRound { number: n, waited: true, .. }) => container(text(format!("Loading round {n}…")).color(style::MUTED)).height(height).into(),
                     _ => teams, // also for the moment a first round takes

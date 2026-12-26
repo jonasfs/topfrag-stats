@@ -203,6 +203,17 @@ func (s *systemService) currentSettings() *tfparserv1.Settings {
 	return proto.Clone(s.settings).(*tfparserv1.Settings)
 }
 
+// CheckForMatches starts a sync now, or right after the one under way.
+func (s *systemService) CheckForMatches(context.Context, *connect.Request[tfparserv1.CheckForMatchesRequest]) (*connect.Response[tfparserv1.CheckForMatchesResponse], error) {
+	if s.currentSettings().GetOfflineMode() {
+		return nil, reasonError(connect.CodeFailedPrecondition, tfparserv1.ErrorReason_ERROR_REASON_OFFLINE_MODE, errors.New("offline mode is on"))
+	}
+	if s.downloads != nil {
+		s.downloads.syncNow()
+	}
+	return connect.NewResponse(&tfparserv1.CheckForMatchesResponse{}), nil
+}
+
 // BypassGamePause is [Parse now]: parsing runs while CS does, until CS closes.
 func (s *systemService) BypassGamePause(context.Context, *connect.Request[tfparserv1.BypassGamePauseRequest]) (*connect.Response[tfparserv1.BypassGamePauseResponse], error) {
 	if s.game != nil {

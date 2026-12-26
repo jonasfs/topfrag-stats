@@ -325,7 +325,40 @@ func (s *matchService) GetRound(ctx context.Context, req *connect.Request[tfpars
 			SwingPct: pctOf(p.Swing),
 		})
 	}
+	events, err := s.store.RoundEvents(ctx, m.DemoID, r)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	for i := range events {
+		res.Events = append(res.Events, roundEvent(&events[i]))
+	}
 	return connect.NewResponse(res), nil
+}
+
+func roundEvent(e *store.RoundEvent) *tfparserv1.RoundEvent {
+	ms := func(v int64) *durationpb.Duration { return durationpb.New(time.Duration(v) * time.Millisecond) }
+	blind := func(b *store.BlindFrom) *tfparserv1.RoundEvent_Blind {
+		if b == nil {
+			return nil
+		}
+		return &tfparserv1.RoundEvent_Blind{ThrowerSteamId: uint64(b.Thrower), Before: ms(b.BeforeMs), Duration: ms(b.BlindMs)}
+	}
+	out := &tfparserv1.RoundEvent{
+		Kind: tfparserv1.RoundEvent_Kind(e.Kind), TimeInRound: ms(e.TimeMs), SteamId: uint64(e.Player), TargetSteamId: uint64(e.Target),
+		Weapon: e.Weapon, Kill: int32(e.Kill), Hits: int32(e.Hits), Damage: int32(e.Damage),
+		HealthBefore: int32(e.HealthBefore), HealthAfter: int32(e.HealthAfter), Teammate: e.Teammate,
+		TargetBlind: blind(e.TargetBlind), PlayerBlind: blind(e.PlayerBlind), BombSite: e.Site,
+	}
+	for _, g := range e.HitGroups {
+		out.HitGroups = append(out.HitGroups, int32(g))
+	}
+	if e.Opening != nil {
+		out.Opening = firstShot(*e.Opening)
+	}
+	for _, b := range e.Blinded {
+		out.Blinded = append(out.Blinded, &tfparserv1.RoundEvent_Blinded{SteamId: uint64(b.SteamID), Duration: ms(b.Ms), Teammate: b.Teammate})
+	}
+	return out
 }
 
 func (s *matchService) match(ctx context.Context, id string, perspective uint64) (*store.MatchDetail, error) {

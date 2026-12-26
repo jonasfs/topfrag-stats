@@ -37,7 +37,7 @@ func TestWeaponIconRealInstall(t *testing.T) {
 	for _, name := range []string{"glock", "hkp2000", "usp_silencer", "elite", "p250", "tec9", "fiveseven", "cz75a",
 		"deagle", "revolver", "mac10", "mp9", "mp7", "mp5sd", "ump45", "p90", "bizon", "nova", "xm1014", "sawedoff",
 		"mag7", "m249", "negev", "galilar", "famas", "ak47", "m4a1", "m4a1_silencer", "ssg08", "sg556", "aug", "awp",
-		"g3sg1", "scar20", "ui_elimination", "ui_kill", "ui_kill_headshot", "ui_premier", "ui_competitive", "ui_wingman", "ui_casual", "ui_bomb", "ui_defused", "ui_time", "ui_headshot", "ui_wallbang"} {
+		"g3sg1", "scar20", "ui_elimination", "ui_kill", "ui_kill_headshot", "ui_premier", "ui_competitive", "ui_wingman", "ui_casual", "ui_bomb", "ui_defused", "ui_time", "ui_headshot", "ui_wallbang", "ui_steam"} {
 		svg, err := WeaponIcon(dir, name)
 		if err != nil || !bytes.Contains(svg, []byte("<svg")) {
 			t.Errorf("WeaponIcon(%q): %d bytes, %v", name, len(svg), err)

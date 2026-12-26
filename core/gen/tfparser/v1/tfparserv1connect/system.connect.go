@@ -70,6 +70,9 @@ const (
 	// SystemServiceShowWindowProcedure is the fully-qualified name of the SystemService's ShowWindow
 	// RPC.
 	SystemServiceShowWindowProcedure = "/tfparser.v1.SystemService/ShowWindow"
+	// SystemServiceCheckForMatchesProcedure is the fully-qualified name of the SystemService's
+	// CheckForMatches RPC.
+	SystemServiceCheckForMatchesProcedure = "/tfparser.v1.SystemService/CheckForMatches"
 	// SystemServiceCheckForUpdateProcedure is the fully-qualified name of the SystemService's
 	// CheckForUpdate RPC.
 	SystemServiceCheckForUpdateProcedure = "/tfparser.v1.SystemService/CheckForUpdate"
@@ -104,6 +107,8 @@ type SystemServiceClient interface {
 	// Asks the open window to come to the front: TopFrag Stats opened again while its window is open shows
 	// that one instead of a second window. Sent to UIs as a ShowWindow event.
 	ShowWindow(context.Context, *connect.Request[v1.ShowWindowRequest]) (*connect.Response[v1.ShowWindowResponse], error)
+	// Looks for new matches to download now; it's also done after each match and every hour.
+	CheckForMatches(context.Context, *connect.Request[v1.CheckForMatchesRequest]) (*connect.Response[v1.CheckForMatchesResponse], error)
 	// Looks for a new version now; the daemon also does daily.
 	CheckForUpdate(context.Context, *connect.Request[v1.CheckForUpdateRequest]) (*connect.Response[v1.CheckForUpdateResponse], error)
 	// Downloads the new version, checks it and runs its installer, which closes TopFrag Stats and opens it
@@ -200,6 +205,12 @@ func NewSystemServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(systemServiceMethods.ByName("ShowWindow")),
 			connect.WithClientOptions(opts...),
 		),
+		checkForMatches: connect.NewClient[v1.CheckForMatchesRequest, v1.CheckForMatchesResponse](
+			httpClient,
+			baseURL+SystemServiceCheckForMatchesProcedure,
+			connect.WithSchema(systemServiceMethods.ByName("CheckForMatches")),
+			connect.WithClientOptions(opts...),
+		),
 		checkForUpdate: connect.NewClient[v1.CheckForUpdateRequest, v1.CheckForUpdateResponse](
 			httpClient,
 			baseURL+SystemServiceCheckForUpdateProcedure,
@@ -230,6 +241,7 @@ type systemServiceClient struct {
 	shutdown             *connect.Client[v1.ShutdownRequest, v1.ShutdownResponse]
 	reportError          *connect.Client[v1.ReportErrorRequest, v1.ReportErrorResponse]
 	showWindow           *connect.Client[v1.ShowWindowRequest, v1.ShowWindowResponse]
+	checkForMatches      *connect.Client[v1.CheckForMatchesRequest, v1.CheckForMatchesResponse]
 	checkForUpdate       *connect.Client[v1.CheckForUpdateRequest, v1.CheckForUpdateResponse]
 	installUpdate        *connect.Client[v1.InstallUpdateRequest, v1.InstallUpdateResponse]
 }
@@ -299,6 +311,11 @@ func (c *systemServiceClient) ShowWindow(ctx context.Context, req *connect.Reque
 	return c.showWindow.CallUnary(ctx, req)
 }
 
+// CheckForMatches calls tfparser.v1.SystemService.CheckForMatches.
+func (c *systemServiceClient) CheckForMatches(ctx context.Context, req *connect.Request[v1.CheckForMatchesRequest]) (*connect.Response[v1.CheckForMatchesResponse], error) {
+	return c.checkForMatches.CallUnary(ctx, req)
+}
+
 // CheckForUpdate calls tfparser.v1.SystemService.CheckForUpdate.
 func (c *systemServiceClient) CheckForUpdate(ctx context.Context, req *connect.Request[v1.CheckForUpdateRequest]) (*connect.Response[v1.CheckForUpdateResponse], error) {
 	return c.checkForUpdate.CallUnary(ctx, req)
@@ -335,6 +352,8 @@ type SystemServiceHandler interface {
 	// Asks the open window to come to the front: TopFrag Stats opened again while its window is open shows
 	// that one instead of a second window. Sent to UIs as a ShowWindow event.
 	ShowWindow(context.Context, *connect.Request[v1.ShowWindowRequest]) (*connect.Response[v1.ShowWindowResponse], error)
+	// Looks for new matches to download now; it's also done after each match and every hour.
+	CheckForMatches(context.Context, *connect.Request[v1.CheckForMatchesRequest]) (*connect.Response[v1.CheckForMatchesResponse], error)
 	// Looks for a new version now; the daemon also does daily.
 	CheckForUpdate(context.Context, *connect.Request[v1.CheckForUpdateRequest]) (*connect.Response[v1.CheckForUpdateResponse], error)
 	// Downloads the new version, checks it and runs its installer, which closes TopFrag Stats and opens it
@@ -427,6 +446,12 @@ func NewSystemServiceHandler(svc SystemServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(systemServiceMethods.ByName("ShowWindow")),
 		connect.WithHandlerOptions(opts...),
 	)
+	systemServiceCheckForMatchesHandler := connect.NewUnaryHandler(
+		SystemServiceCheckForMatchesProcedure,
+		svc.CheckForMatches,
+		connect.WithSchema(systemServiceMethods.ByName("CheckForMatches")),
+		connect.WithHandlerOptions(opts...),
+	)
 	systemServiceCheckForUpdateHandler := connect.NewUnaryHandler(
 		SystemServiceCheckForUpdateProcedure,
 		svc.CheckForUpdate,
@@ -467,6 +492,8 @@ func NewSystemServiceHandler(svc SystemServiceHandler, opts ...connect.HandlerOp
 			systemServiceReportErrorHandler.ServeHTTP(w, r)
 		case SystemServiceShowWindowProcedure:
 			systemServiceShowWindowHandler.ServeHTTP(w, r)
+		case SystemServiceCheckForMatchesProcedure:
+			systemServiceCheckForMatchesHandler.ServeHTTP(w, r)
 		case SystemServiceCheckForUpdateProcedure:
 			systemServiceCheckForUpdateHandler.ServeHTTP(w, r)
 		case SystemServiceInstallUpdateProcedure:
@@ -530,6 +557,10 @@ func (UnimplementedSystemServiceHandler) ReportError(context.Context, *connect.R
 
 func (UnimplementedSystemServiceHandler) ShowWindow(context.Context, *connect.Request[v1.ShowWindowRequest]) (*connect.Response[v1.ShowWindowResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tfparser.v1.SystemService.ShowWindow is not implemented"))
+}
+
+func (UnimplementedSystemServiceHandler) CheckForMatches(context.Context, *connect.Request[v1.CheckForMatchesRequest]) (*connect.Response[v1.CheckForMatchesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tfparser.v1.SystemService.CheckForMatches is not implemented"))
 }
 
 func (UnimplementedSystemServiceHandler) CheckForUpdate(context.Context, *connect.Request[v1.CheckForUpdateRequest]) (*connect.Response[v1.CheckForUpdateResponse], error) {

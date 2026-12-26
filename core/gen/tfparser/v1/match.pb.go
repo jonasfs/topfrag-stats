@@ -313,6 +313,69 @@ func (MatchSort_Field) EnumDescriptor() ([]byte, []int) {
 	return file_tfparser_v1_match_proto_rawDescGZIP(), []int{19, 0}
 }
 
+type RoundEvent_Kind int32
+
+const (
+	RoundEvent_KIND_UNSPECIFIED RoundEvent_Kind = 0
+	RoundEvent_KIND_KILL        RoundEvent_Kind = 1
+	// Damage that didn't kill: a spray's or a fire's hits on one player together.
+	RoundEvent_KIND_DAMAGE RoundEvent_Kind = 2
+	// A flashbang that blinded somebody for a second or more.
+	RoundEvent_KIND_FLASH         RoundEvent_Kind = 3
+	RoundEvent_KIND_BOMB_PLANTED  RoundEvent_Kind = 4
+	RoundEvent_KIND_BOMB_DEFUSED  RoundEvent_Kind = 5
+	RoundEvent_KIND_BOMB_EXPLODED RoundEvent_Kind = 6
+)
+
+// Enum value maps for RoundEvent_Kind.
+var (
+	RoundEvent_Kind_name = map[int32]string{
+		0: "KIND_UNSPECIFIED",
+		1: "KIND_KILL",
+		2: "KIND_DAMAGE",
+		3: "KIND_FLASH",
+		4: "KIND_BOMB_PLANTED",
+		5: "KIND_BOMB_DEFUSED",
+		6: "KIND_BOMB_EXPLODED",
+	}
+	RoundEvent_Kind_value = map[string]int32{
+		"KIND_UNSPECIFIED":   0,
+		"KIND_KILL":          1,
+		"KIND_DAMAGE":        2,
+		"KIND_FLASH":         3,
+		"KIND_BOMB_PLANTED":  4,
+		"KIND_BOMB_DEFUSED":  5,
+		"KIND_BOMB_EXPLODED": 6,
+	}
+)
+
+func (x RoundEvent_Kind) Enum() *RoundEvent_Kind {
+	p := new(RoundEvent_Kind)
+	*p = x
+	return p
+}
+
+func (x RoundEvent_Kind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (RoundEvent_Kind) Descriptor() protoreflect.EnumDescriptor {
+	return file_tfparser_v1_match_proto_enumTypes[5].Descriptor()
+}
+
+func (RoundEvent_Kind) Type() protoreflect.EnumType {
+	return &file_tfparser_v1_match_proto_enumTypes[5]
+}
+
+func (x RoundEvent_Kind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use RoundEvent_Kind.Descriptor instead.
+func (RoundEvent_Kind) EnumDescriptor() ([]byte, []int) {
+	return file_tfparser_v1_match_proto_rawDescGZIP(), []int{36, 0}
+}
+
 type GetRoundMovementResponse_Speeds int32
 
 const (
@@ -355,11 +418,11 @@ func (x GetRoundMovementResponse_Speeds) String() string {
 }
 
 func (GetRoundMovementResponse_Speeds) Descriptor() protoreflect.EnumDescriptor {
-	return file_tfparser_v1_match_proto_enumTypes[5].Descriptor()
+	return file_tfparser_v1_match_proto_enumTypes[6].Descriptor()
 }
 
 func (GetRoundMovementResponse_Speeds) Type() protoreflect.EnumType {
-	return &file_tfparser_v1_match_proto_enumTypes[5]
+	return &file_tfparser_v1_match_proto_enumTypes[6]
 }
 
 func (x GetRoundMovementResponse_Speeds) Number() protoreflect.EnumNumber {
@@ -368,7 +431,7 @@ func (x GetRoundMovementResponse_Speeds) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use GetRoundMovementResponse_Speeds.Descriptor instead.
 func (GetRoundMovementResponse_Speeds) EnumDescriptor() ([]byte, []int) {
-	return file_tfparser_v1_match_proto_rawDescGZIP(), []int{37, 0}
+	return file_tfparser_v1_match_proto_rawDescGZIP(), []int{38, 0}
 }
 
 type GetMapIconRequest struct {
@@ -2848,10 +2911,12 @@ func (x *GetRoundRequest) GetNumber() int32 {
 }
 
 type GetRoundResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Summary       *RoundSummary          `protobuf:"bytes,1,opt,name=summary,proto3" json:"summary,omitempty"`
-	Kills         []*KillEvent           `protobuf:"bytes,2,rep,name=kills,proto3" json:"kills,omitempty"`
-	Players       []*RoundPlayer         `protobuf:"bytes,3,rep,name=players,proto3" json:"players,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Summary *RoundSummary          `protobuf:"bytes,1,opt,name=summary,proto3" json:"summary,omitempty"`
+	Kills   []*KillEvent           `protobuf:"bytes,2,rep,name=kills,proto3" json:"kills,omitempty"`
+	Players []*RoundPlayer         `protobuf:"bytes,3,rep,name=players,proto3" json:"players,omitempty"`
+	// What happened, in order: the kills again with how they came about, and what isn't a kill.
+	Events        []*RoundEvent `protobuf:"bytes,4,rep,name=events,proto3" json:"events,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2907,6 +2972,192 @@ func (x *GetRoundResponse) GetPlayers() []*RoundPlayer {
 	return nil
 }
 
+func (x *GetRoundResponse) GetEvents() []*RoundEvent {
+	if x != nil {
+		return x.Events
+	}
+	return nil
+}
+
+type RoundEvent struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Kind        RoundEvent_Kind        `protobuf:"varint,1,opt,name=kind,proto3,enum=tfparser.v1.RoundEvent_Kind" json:"kind,omitempty"`
+	TimeInRound *durationpb.Duration   `protobuf:"bytes,2,opt,name=time_in_round,json=timeInRound,proto3" json:"time_in_round,omitempty"`
+	// Who did it, and to whom; 0 for a bot, the world or nobody.
+	SteamId       uint64 `protobuf:"fixed64,3,opt,name=steam_id,json=steamId,proto3" json:"steam_id,omitempty"`
+	TargetSteamId uint64 `protobuf:"fixed64,4,opt,name=target_steam_id,json=targetSteamId,proto3" json:"target_steam_id,omitempty"`
+	Weapon        string `protobuf:"bytes,5,opt,name=weapon,proto3" json:"weapon,omitempty"`
+	// A kill's index in GetRoundResponse.kills.
+	Kill int32 `protobuf:"varint,6,opt,name=kill,proto3" json:"kill,omitempty"`
+	// A kill's or damage's hits, by the player with this weapon; 0 when not known.
+	Hits         int32 `protobuf:"varint,7,opt,name=hits,proto3" json:"hits,omitempty"`
+	Damage       int32 `protobuf:"varint,8,opt,name=damage,proto3" json:"damage,omitempty"`
+	HealthBefore int32 `protobuf:"varint,9,opt,name=health_before,json=healthBefore,proto3" json:"health_before,omitempty"`
+	HealthAfter  int32 `protobuf:"varint,10,opt,name=health_after,json=healthAfter,proto3" json:"health_after,omitempty"`
+	// Each hit's group, as the game numbers them: 1 head, 2 chest, 3 stomach, 4-7 arms and legs, 8
+	// neck, 0 none.
+	HitGroups []int32 `protobuf:"varint,11,rep,packed,name=hit_groups,json=hitGroups,proto3" json:"hit_groups,omitempty"`
+	// The target was the player's teammate.
+	Teammate bool `protobuf:"varint,12,opt,name=teammate,proto3" json:"teammate,omitempty"`
+	// The gun's opening shot: a spray's first bullet, or a tap. Unset when not known.
+	Opening       *FirstShot            `protobuf:"bytes,13,opt,name=opening,proto3" json:"opening,omitempty"`
+	TargetBlind   *RoundEvent_Blind     `protobuf:"bytes,14,opt,name=target_blind,json=targetBlind,proto3" json:"target_blind,omitempty"`
+	PlayerBlind   *RoundEvent_Blind     `protobuf:"bytes,15,opt,name=player_blind,json=playerBlind,proto3" json:"player_blind,omitempty"`
+	Blinded       []*RoundEvent_Blinded `protobuf:"bytes,16,rep,name=blinded,proto3" json:"blinded,omitempty"`
+	BombSite      string                `protobuf:"bytes,17,opt,name=bomb_site,json=bombSite,proto3" json:"bomb_site,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RoundEvent) Reset() {
+	*x = RoundEvent{}
+	mi := &file_tfparser_v1_match_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RoundEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RoundEvent) ProtoMessage() {}
+
+func (x *RoundEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_tfparser_v1_match_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RoundEvent.ProtoReflect.Descriptor instead.
+func (*RoundEvent) Descriptor() ([]byte, []int) {
+	return file_tfparser_v1_match_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *RoundEvent) GetKind() RoundEvent_Kind {
+	if x != nil {
+		return x.Kind
+	}
+	return RoundEvent_KIND_UNSPECIFIED
+}
+
+func (x *RoundEvent) GetTimeInRound() *durationpb.Duration {
+	if x != nil {
+		return x.TimeInRound
+	}
+	return nil
+}
+
+func (x *RoundEvent) GetSteamId() uint64 {
+	if x != nil {
+		return x.SteamId
+	}
+	return 0
+}
+
+func (x *RoundEvent) GetTargetSteamId() uint64 {
+	if x != nil {
+		return x.TargetSteamId
+	}
+	return 0
+}
+
+func (x *RoundEvent) GetWeapon() string {
+	if x != nil {
+		return x.Weapon
+	}
+	return ""
+}
+
+func (x *RoundEvent) GetKill() int32 {
+	if x != nil {
+		return x.Kill
+	}
+	return 0
+}
+
+func (x *RoundEvent) GetHits() int32 {
+	if x != nil {
+		return x.Hits
+	}
+	return 0
+}
+
+func (x *RoundEvent) GetDamage() int32 {
+	if x != nil {
+		return x.Damage
+	}
+	return 0
+}
+
+func (x *RoundEvent) GetHealthBefore() int32 {
+	if x != nil {
+		return x.HealthBefore
+	}
+	return 0
+}
+
+func (x *RoundEvent) GetHealthAfter() int32 {
+	if x != nil {
+		return x.HealthAfter
+	}
+	return 0
+}
+
+func (x *RoundEvent) GetHitGroups() []int32 {
+	if x != nil {
+		return x.HitGroups
+	}
+	return nil
+}
+
+func (x *RoundEvent) GetTeammate() bool {
+	if x != nil {
+		return x.Teammate
+	}
+	return false
+}
+
+func (x *RoundEvent) GetOpening() *FirstShot {
+	if x != nil {
+		return x.Opening
+	}
+	return nil
+}
+
+func (x *RoundEvent) GetTargetBlind() *RoundEvent_Blind {
+	if x != nil {
+		return x.TargetBlind
+	}
+	return nil
+}
+
+func (x *RoundEvent) GetPlayerBlind() *RoundEvent_Blind {
+	if x != nil {
+		return x.PlayerBlind
+	}
+	return nil
+}
+
+func (x *RoundEvent) GetBlinded() []*RoundEvent_Blinded {
+	if x != nil {
+		return x.Blinded
+	}
+	return nil
+}
+
+func (x *RoundEvent) GetBombSite() string {
+	if x != nil {
+		return x.BombSite
+	}
+	return ""
+}
+
 type GetRoundMovementRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MatchId       string                 `protobuf:"bytes,1,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
@@ -2917,7 +3168,7 @@ type GetRoundMovementRequest struct {
 
 func (x *GetRoundMovementRequest) Reset() {
 	*x = GetRoundMovementRequest{}
-	mi := &file_tfparser_v1_match_proto_msgTypes[36]
+	mi := &file_tfparser_v1_match_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2929,7 +3180,7 @@ func (x *GetRoundMovementRequest) String() string {
 func (*GetRoundMovementRequest) ProtoMessage() {}
 
 func (x *GetRoundMovementRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_match_proto_msgTypes[36]
+	mi := &file_tfparser_v1_match_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2942,7 +3193,7 @@ func (x *GetRoundMovementRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoundMovementRequest.ProtoReflect.Descriptor instead.
 func (*GetRoundMovementRequest) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_match_proto_rawDescGZIP(), []int{36}
+	return file_tfparser_v1_match_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *GetRoundMovementRequest) GetMatchId() string {
@@ -2975,7 +3226,7 @@ type GetRoundMovementResponse struct {
 
 func (x *GetRoundMovementResponse) Reset() {
 	*x = GetRoundMovementResponse{}
-	mi := &file_tfparser_v1_match_proto_msgTypes[37]
+	mi := &file_tfparser_v1_match_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2987,7 +3238,7 @@ func (x *GetRoundMovementResponse) String() string {
 func (*GetRoundMovementResponse) ProtoMessage() {}
 
 func (x *GetRoundMovementResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_match_proto_msgTypes[37]
+	mi := &file_tfparser_v1_match_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3000,7 +3251,7 @@ func (x *GetRoundMovementResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoundMovementResponse.ProtoReflect.Descriptor instead.
 func (*GetRoundMovementResponse) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_match_proto_rawDescGZIP(), []int{37}
+	return file_tfparser_v1_match_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *GetRoundMovementResponse) GetSpeeds() GetRoundMovementResponse_Speeds {
@@ -3060,7 +3311,7 @@ type PlayerMovement struct {
 
 func (x *PlayerMovement) Reset() {
 	*x = PlayerMovement{}
-	mi := &file_tfparser_v1_match_proto_msgTypes[38]
+	mi := &file_tfparser_v1_match_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3072,7 +3323,7 @@ func (x *PlayerMovement) String() string {
 func (*PlayerMovement) ProtoMessage() {}
 
 func (x *PlayerMovement) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_match_proto_msgTypes[38]
+	mi := &file_tfparser_v1_match_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3085,7 +3336,7 @@ func (x *PlayerMovement) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlayerMovement.ProtoReflect.Descriptor instead.
 func (*PlayerMovement) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_match_proto_rawDescGZIP(), []int{38}
+	return file_tfparser_v1_match_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *PlayerMovement) GetSteamId() uint64 {
@@ -3143,7 +3394,7 @@ type FirstShot struct {
 
 func (x *FirstShot) Reset() {
 	*x = FirstShot{}
-	mi := &file_tfparser_v1_match_proto_msgTypes[39]
+	mi := &file_tfparser_v1_match_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3155,7 +3406,7 @@ func (x *FirstShot) String() string {
 func (*FirstShot) ProtoMessage() {}
 
 func (x *FirstShot) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_match_proto_msgTypes[39]
+	mi := &file_tfparser_v1_match_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3168,7 +3419,7 @@ func (x *FirstShot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FirstShot.ProtoReflect.Descriptor instead.
 func (*FirstShot) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_match_proto_rawDescGZIP(), []int{39}
+	return file_tfparser_v1_match_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *FirstShot) GetTimeInRound() *durationpb.Duration {
@@ -3248,7 +3499,7 @@ type KillEvent struct {
 
 func (x *KillEvent) Reset() {
 	*x = KillEvent{}
-	mi := &file_tfparser_v1_match_proto_msgTypes[40]
+	mi := &file_tfparser_v1_match_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3260,7 +3511,7 @@ func (x *KillEvent) String() string {
 func (*KillEvent) ProtoMessage() {}
 
 func (x *KillEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_match_proto_msgTypes[40]
+	mi := &file_tfparser_v1_match_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3273,7 +3524,7 @@ func (x *KillEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KillEvent.ProtoReflect.Descriptor instead.
 func (*KillEvent) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_match_proto_rawDescGZIP(), []int{40}
+	return file_tfparser_v1_match_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *KillEvent) GetTimeInRound() *durationpb.Duration {
@@ -3370,7 +3621,7 @@ type RoundPlayer struct {
 
 func (x *RoundPlayer) Reset() {
 	*x = RoundPlayer{}
-	mi := &file_tfparser_v1_match_proto_msgTypes[41]
+	mi := &file_tfparser_v1_match_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3382,7 +3633,7 @@ func (x *RoundPlayer) String() string {
 func (*RoundPlayer) ProtoMessage() {}
 
 func (x *RoundPlayer) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_match_proto_msgTypes[41]
+	mi := &file_tfparser_v1_match_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3395,7 +3646,7 @@ func (x *RoundPlayer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoundPlayer.ProtoReflect.Descriptor instead.
 func (*RoundPlayer) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_match_proto_rawDescGZIP(), []int{41}
+	return file_tfparser_v1_match_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *RoundPlayer) GetSteamId() uint64 {
@@ -3478,7 +3729,7 @@ type Economy struct {
 
 func (x *Economy) Reset() {
 	*x = Economy{}
-	mi := &file_tfparser_v1_match_proto_msgTypes[42]
+	mi := &file_tfparser_v1_match_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3490,7 +3741,7 @@ func (x *Economy) String() string {
 func (*Economy) ProtoMessage() {}
 
 func (x *Economy) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_match_proto_msgTypes[42]
+	mi := &file_tfparser_v1_match_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3503,7 +3754,7 @@ func (x *Economy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Economy.ProtoReflect.Descriptor instead.
 func (*Economy) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_match_proto_rawDescGZIP(), []int{42}
+	return file_tfparser_v1_match_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *Economy) GetMoneyAtStart() int32 {
@@ -3574,6 +3825,129 @@ func (x *Economy) GetSpentOnTeammates() int32 {
 		return x.SpentOnTeammates
 	}
 	return 0
+}
+
+type RoundEvent_Blinded struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	SteamId  uint64                 `protobuf:"fixed64,1,opt,name=steam_id,json=steamId,proto3" json:"steam_id,omitempty"`
+	Duration *durationpb.Duration   `protobuf:"bytes,2,opt,name=duration,proto3" json:"duration,omitempty"`
+	// The thrower's teammate, or the thrower.
+	Teammate      bool `protobuf:"varint,3,opt,name=teammate,proto3" json:"teammate,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RoundEvent_Blinded) Reset() {
+	*x = RoundEvent_Blinded{}
+	mi := &file_tfparser_v1_match_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RoundEvent_Blinded) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RoundEvent_Blinded) ProtoMessage() {}
+
+func (x *RoundEvent_Blinded) ProtoReflect() protoreflect.Message {
+	mi := &file_tfparser_v1_match_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RoundEvent_Blinded.ProtoReflect.Descriptor instead.
+func (*RoundEvent_Blinded) Descriptor() ([]byte, []int) {
+	return file_tfparser_v1_match_proto_rawDescGZIP(), []int{36, 0}
+}
+
+func (x *RoundEvent_Blinded) GetSteamId() uint64 {
+	if x != nil {
+		return x.SteamId
+	}
+	return 0
+}
+
+func (x *RoundEvent_Blinded) GetDuration() *durationpb.Duration {
+	if x != nil {
+		return x.Duration
+	}
+	return nil
+}
+
+func (x *RoundEvent_Blinded) GetTeammate() bool {
+	if x != nil {
+		return x.Teammate
+	}
+	return false
+}
+
+// The flash a player was blind from, or had been until a second before.
+type RoundEvent_Blind struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ThrowerSteamId uint64                 `protobuf:"fixed64,1,opt,name=thrower_steam_id,json=throwerSteamId,proto3" json:"thrower_steam_id,omitempty"`
+	// How long before the event it hit them, and how long it blinded them.
+	Before        *durationpb.Duration `protobuf:"bytes,2,opt,name=before,proto3" json:"before,omitempty"`
+	Duration      *durationpb.Duration `protobuf:"bytes,3,opt,name=duration,proto3" json:"duration,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RoundEvent_Blind) Reset() {
+	*x = RoundEvent_Blind{}
+	mi := &file_tfparser_v1_match_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RoundEvent_Blind) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RoundEvent_Blind) ProtoMessage() {}
+
+func (x *RoundEvent_Blind) ProtoReflect() protoreflect.Message {
+	mi := &file_tfparser_v1_match_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RoundEvent_Blind.ProtoReflect.Descriptor instead.
+func (*RoundEvent_Blind) Descriptor() ([]byte, []int) {
+	return file_tfparser_v1_match_proto_rawDescGZIP(), []int{36, 1}
+}
+
+func (x *RoundEvent_Blind) GetThrowerSteamId() uint64 {
+	if x != nil {
+		return x.ThrowerSteamId
+	}
+	return 0
+}
+
+func (x *RoundEvent_Blind) GetBefore() *durationpb.Duration {
+	if x != nil {
+		return x.Before
+	}
+	return nil
+}
+
+func (x *RoundEvent_Blind) GetDuration() *durationpb.Duration {
+	if x != nil {
+		return x.Duration
+	}
+	return nil
 }
 
 var File_tfparser_v1_match_proto protoreflect.FileDescriptor
@@ -3814,11 +4188,50 @@ const file_tfparser_v1_match_proto_rawDesc = "" +
 	"\theadshots\x18\x03 \x01(\x05R\theadshots\"D\n" +
 	"\x0fGetRoundRequest\x12\x19\n" +
 	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x12\x16\n" +
-	"\x06number\x18\x02 \x01(\x05R\x06number\"\xa9\x01\n" +
+	"\x06number\x18\x02 \x01(\x05R\x06number\"\xda\x01\n" +
 	"\x10GetRoundResponse\x123\n" +
 	"\asummary\x18\x01 \x01(\v2\x19.tfparser.v1.RoundSummaryR\asummary\x12,\n" +
 	"\x05kills\x18\x02 \x03(\v2\x16.tfparser.v1.KillEventR\x05kills\x122\n" +
-	"\aplayers\x18\x03 \x03(\v2\x18.tfparser.v1.RoundPlayerR\aplayers\"L\n" +
+	"\aplayers\x18\x03 \x03(\v2\x18.tfparser.v1.RoundPlayerR\aplayers\x12/\n" +
+	"\x06events\x18\x04 \x03(\v2\x17.tfparser.v1.RoundEventR\x06events\"\xd5\b\n" +
+	"\n" +
+	"RoundEvent\x120\n" +
+	"\x04kind\x18\x01 \x01(\x0e2\x1c.tfparser.v1.RoundEvent.KindR\x04kind\x12=\n" +
+	"\rtime_in_round\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\vtimeInRound\x12\x19\n" +
+	"\bsteam_id\x18\x03 \x01(\x06R\asteamId\x12&\n" +
+	"\x0ftarget_steam_id\x18\x04 \x01(\x06R\rtargetSteamId\x12\x16\n" +
+	"\x06weapon\x18\x05 \x01(\tR\x06weapon\x12\x12\n" +
+	"\x04kill\x18\x06 \x01(\x05R\x04kill\x12\x12\n" +
+	"\x04hits\x18\a \x01(\x05R\x04hits\x12\x16\n" +
+	"\x06damage\x18\b \x01(\x05R\x06damage\x12#\n" +
+	"\rhealth_before\x18\t \x01(\x05R\fhealthBefore\x12!\n" +
+	"\fhealth_after\x18\n" +
+	" \x01(\x05R\vhealthAfter\x12\x1d\n" +
+	"\n" +
+	"hit_groups\x18\v \x03(\x05R\thitGroups\x12\x1a\n" +
+	"\bteammate\x18\f \x01(\bR\bteammate\x120\n" +
+	"\aopening\x18\r \x01(\v2\x16.tfparser.v1.FirstShotR\aopening\x12@\n" +
+	"\ftarget_blind\x18\x0e \x01(\v2\x1d.tfparser.v1.RoundEvent.BlindR\vtargetBlind\x12@\n" +
+	"\fplayer_blind\x18\x0f \x01(\v2\x1d.tfparser.v1.RoundEvent.BlindR\vplayerBlind\x129\n" +
+	"\ablinded\x18\x10 \x03(\v2\x1f.tfparser.v1.RoundEvent.BlindedR\ablinded\x12\x1b\n" +
+	"\tbomb_site\x18\x11 \x01(\tR\bbombSite\x1aw\n" +
+	"\aBlinded\x12\x19\n" +
+	"\bsteam_id\x18\x01 \x01(\x06R\asteamId\x125\n" +
+	"\bduration\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\bduration\x12\x1a\n" +
+	"\bteammate\x18\x03 \x01(\bR\bteammate\x1a\x9b\x01\n" +
+	"\x05Blind\x12(\n" +
+	"\x10thrower_steam_id\x18\x01 \x01(\x06R\x0ethrowerSteamId\x121\n" +
+	"\x06before\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\x06before\x125\n" +
+	"\bduration\x18\x03 \x01(\v2\x19.google.protobuf.DurationR\bduration\"\x92\x01\n" +
+	"\x04Kind\x12\x14\n" +
+	"\x10KIND_UNSPECIFIED\x10\x00\x12\r\n" +
+	"\tKIND_KILL\x10\x01\x12\x0f\n" +
+	"\vKIND_DAMAGE\x10\x02\x12\x0e\n" +
+	"\n" +
+	"KIND_FLASH\x10\x03\x12\x15\n" +
+	"\x11KIND_BOMB_PLANTED\x10\x04\x12\x15\n" +
+	"\x11KIND_BOMB_DEFUSED\x10\x05\x12\x16\n" +
+	"\x12KIND_BOMB_EXPLODED\x10\x06\"L\n" +
 	"\x17GetRoundMovementRequest\x12\x19\n" +
 	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\x05R\x06number\"\xc9\x03\n" +
@@ -3945,172 +4358,186 @@ func file_tfparser_v1_match_proto_rawDescGZIP() []byte {
 	return file_tfparser_v1_match_proto_rawDescData
 }
 
-var file_tfparser_v1_match_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_tfparser_v1_match_proto_msgTypes = make([]protoimpl.MessageInfo, 43)
+var file_tfparser_v1_match_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
+var file_tfparser_v1_match_proto_msgTypes = make([]protoimpl.MessageInfo, 46)
 var file_tfparser_v1_match_proto_goTypes = []any{
 	(DemoUnavailable)(0),                 // 0: tfparser.v1.DemoUnavailable
 	(RoundEndReason)(0),                  // 1: tfparser.v1.RoundEndReason
 	(BuyType)(0),                         // 2: tfparser.v1.BuyType
 	(RoundRecording)(0),                  // 3: tfparser.v1.RoundRecording
 	(MatchSort_Field)(0),                 // 4: tfparser.v1.MatchSort.Field
-	(GetRoundMovementResponse_Speeds)(0), // 5: tfparser.v1.GetRoundMovementResponse.Speeds
-	(*GetMapIconRequest)(nil),            // 6: tfparser.v1.GetMapIconRequest
-	(*GetMapIconResponse)(nil),           // 7: tfparser.v1.GetMapIconResponse
-	(*GetWeaponIconRequest)(nil),         // 8: tfparser.v1.GetWeaponIconRequest
-	(*GetWeaponIconResponse)(nil),        // 9: tfparser.v1.GetWeaponIconResponse
-	(*GetMapImageRequest)(nil),           // 10: tfparser.v1.GetMapImageRequest
-	(*GetMapImageResponse)(nil),          // 11: tfparser.v1.GetMapImageResponse
-	(*GetRankIconRequest)(nil),           // 12: tfparser.v1.GetRankIconRequest
-	(*GetRankIconResponse)(nil),          // 13: tfparser.v1.GetRankIconResponse
-	(*ListFilterOptionsRequest)(nil),     // 14: tfparser.v1.ListFilterOptionsRequest
-	(*ListFilterOptionsResponse)(nil),    // 15: tfparser.v1.ListFilterOptionsResponse
-	(*GameOption)(nil),                   // 16: tfparser.v1.GameOption
-	(*RetryDownloadRequest)(nil),         // 17: tfparser.v1.RetryDownloadRequest
-	(*RetryDownloadResponse)(nil),        // 18: tfparser.v1.RetryDownloadResponse
-	(*PremierSeason)(nil),                // 19: tfparser.v1.PremierSeason
-	(*MapOption)(nil),                    // 20: tfparser.v1.MapOption
-	(*SourceOption)(nil),                 // 21: tfparser.v1.SourceOption
-	(*ModeOption)(nil),                   // 22: tfparser.v1.ModeOption
-	(*ListMatchesRequest)(nil),           // 23: tfparser.v1.ListMatchesRequest
-	(*ListMatchesResponse)(nil),          // 24: tfparser.v1.ListMatchesResponse
-	(*MatchSort)(nil),                    // 25: tfparser.v1.MatchSort
-	(*MatchSummary)(nil),                 // 26: tfparser.v1.MatchSummary
-	(*PlayerMatchStats)(nil),             // 27: tfparser.v1.PlayerMatchStats
-	(*GetMatchRequest)(nil),              // 28: tfparser.v1.GetMatchRequest
-	(*GetMatchResponse)(nil),             // 29: tfparser.v1.GetMatchResponse
-	(*HalfScore)(nil),                    // 30: tfparser.v1.HalfScore
-	(*MatchTeam)(nil),                    // 31: tfparser.v1.MatchTeam
-	(*PartStats)(nil),                    // 32: tfparser.v1.PartStats
-	(*MatchPlayer)(nil),                  // 33: tfparser.v1.MatchPlayer
-	(*RoundRange)(nil),                   // 34: tfparser.v1.RoundRange
-	(*ListRoundsRequest)(nil),            // 35: tfparser.v1.ListRoundsRequest
-	(*ListRoundsResponse)(nil),           // 36: tfparser.v1.ListRoundsResponse
-	(*RoundSummary)(nil),                 // 37: tfparser.v1.RoundSummary
-	(*KillPair)(nil),                     // 38: tfparser.v1.KillPair
-	(*RoundKills)(nil),                   // 39: tfparser.v1.RoundKills
-	(*GetRoundRequest)(nil),              // 40: tfparser.v1.GetRoundRequest
-	(*GetRoundResponse)(nil),             // 41: tfparser.v1.GetRoundResponse
-	(*GetRoundMovementRequest)(nil),      // 42: tfparser.v1.GetRoundMovementRequest
-	(*GetRoundMovementResponse)(nil),     // 43: tfparser.v1.GetRoundMovementResponse
-	(*PlayerMovement)(nil),               // 44: tfparser.v1.PlayerMovement
-	(*FirstShot)(nil),                    // 45: tfparser.v1.FirstShot
-	(*KillEvent)(nil),                    // 46: tfparser.v1.KillEvent
-	(*RoundPlayer)(nil),                  // 47: tfparser.v1.RoundPlayer
-	(*Economy)(nil),                      // 48: tfparser.v1.Economy
-	(*Rank)(nil),                         // 49: tfparser.v1.Rank
-	(Game)(0),                            // 50: tfparser.v1.Game
-	(*timestamppb.Timestamp)(nil),        // 51: google.protobuf.Timestamp
-	(MatchSource)(0),                     // 52: tfparser.v1.MatchSource
-	(GameMode)(0),                        // 53: tfparser.v1.GameMode
-	(*MatchFilter)(nil),                  // 54: tfparser.v1.MatchFilter
-	(*durationpb.Duration)(nil),          // 55: google.protobuf.Duration
-	(MatchResult)(0),                     // 56: tfparser.v1.MatchResult
-	(ParseState)(0),                      // 57: tfparser.v1.ParseState
-	(Side)(0),                            // 58: tfparser.v1.Side
-	(*TradeUtilityStats)(nil),            // 59: tfparser.v1.TradeUtilityStats
-	(*AimStats)(nil),                     // 60: tfparser.v1.AimStats
-	(*PlayerName)(nil),                   // 61: tfparser.v1.PlayerName
-	(*Vector3)(nil),                      // 62: tfparser.v1.Vector3
+	(RoundEvent_Kind)(0),                 // 5: tfparser.v1.RoundEvent.Kind
+	(GetRoundMovementResponse_Speeds)(0), // 6: tfparser.v1.GetRoundMovementResponse.Speeds
+	(*GetMapIconRequest)(nil),            // 7: tfparser.v1.GetMapIconRequest
+	(*GetMapIconResponse)(nil),           // 8: tfparser.v1.GetMapIconResponse
+	(*GetWeaponIconRequest)(nil),         // 9: tfparser.v1.GetWeaponIconRequest
+	(*GetWeaponIconResponse)(nil),        // 10: tfparser.v1.GetWeaponIconResponse
+	(*GetMapImageRequest)(nil),           // 11: tfparser.v1.GetMapImageRequest
+	(*GetMapImageResponse)(nil),          // 12: tfparser.v1.GetMapImageResponse
+	(*GetRankIconRequest)(nil),           // 13: tfparser.v1.GetRankIconRequest
+	(*GetRankIconResponse)(nil),          // 14: tfparser.v1.GetRankIconResponse
+	(*ListFilterOptionsRequest)(nil),     // 15: tfparser.v1.ListFilterOptionsRequest
+	(*ListFilterOptionsResponse)(nil),    // 16: tfparser.v1.ListFilterOptionsResponse
+	(*GameOption)(nil),                   // 17: tfparser.v1.GameOption
+	(*RetryDownloadRequest)(nil),         // 18: tfparser.v1.RetryDownloadRequest
+	(*RetryDownloadResponse)(nil),        // 19: tfparser.v1.RetryDownloadResponse
+	(*PremierSeason)(nil),                // 20: tfparser.v1.PremierSeason
+	(*MapOption)(nil),                    // 21: tfparser.v1.MapOption
+	(*SourceOption)(nil),                 // 22: tfparser.v1.SourceOption
+	(*ModeOption)(nil),                   // 23: tfparser.v1.ModeOption
+	(*ListMatchesRequest)(nil),           // 24: tfparser.v1.ListMatchesRequest
+	(*ListMatchesResponse)(nil),          // 25: tfparser.v1.ListMatchesResponse
+	(*MatchSort)(nil),                    // 26: tfparser.v1.MatchSort
+	(*MatchSummary)(nil),                 // 27: tfparser.v1.MatchSummary
+	(*PlayerMatchStats)(nil),             // 28: tfparser.v1.PlayerMatchStats
+	(*GetMatchRequest)(nil),              // 29: tfparser.v1.GetMatchRequest
+	(*GetMatchResponse)(nil),             // 30: tfparser.v1.GetMatchResponse
+	(*HalfScore)(nil),                    // 31: tfparser.v1.HalfScore
+	(*MatchTeam)(nil),                    // 32: tfparser.v1.MatchTeam
+	(*PartStats)(nil),                    // 33: tfparser.v1.PartStats
+	(*MatchPlayer)(nil),                  // 34: tfparser.v1.MatchPlayer
+	(*RoundRange)(nil),                   // 35: tfparser.v1.RoundRange
+	(*ListRoundsRequest)(nil),            // 36: tfparser.v1.ListRoundsRequest
+	(*ListRoundsResponse)(nil),           // 37: tfparser.v1.ListRoundsResponse
+	(*RoundSummary)(nil),                 // 38: tfparser.v1.RoundSummary
+	(*KillPair)(nil),                     // 39: tfparser.v1.KillPair
+	(*RoundKills)(nil),                   // 40: tfparser.v1.RoundKills
+	(*GetRoundRequest)(nil),              // 41: tfparser.v1.GetRoundRequest
+	(*GetRoundResponse)(nil),             // 42: tfparser.v1.GetRoundResponse
+	(*RoundEvent)(nil),                   // 43: tfparser.v1.RoundEvent
+	(*GetRoundMovementRequest)(nil),      // 44: tfparser.v1.GetRoundMovementRequest
+	(*GetRoundMovementResponse)(nil),     // 45: tfparser.v1.GetRoundMovementResponse
+	(*PlayerMovement)(nil),               // 46: tfparser.v1.PlayerMovement
+	(*FirstShot)(nil),                    // 47: tfparser.v1.FirstShot
+	(*KillEvent)(nil),                    // 48: tfparser.v1.KillEvent
+	(*RoundPlayer)(nil),                  // 49: tfparser.v1.RoundPlayer
+	(*Economy)(nil),                      // 50: tfparser.v1.Economy
+	(*RoundEvent_Blinded)(nil),           // 51: tfparser.v1.RoundEvent.Blinded
+	(*RoundEvent_Blind)(nil),             // 52: tfparser.v1.RoundEvent.Blind
+	(*Rank)(nil),                         // 53: tfparser.v1.Rank
+	(Game)(0),                            // 54: tfparser.v1.Game
+	(*timestamppb.Timestamp)(nil),        // 55: google.protobuf.Timestamp
+	(MatchSource)(0),                     // 56: tfparser.v1.MatchSource
+	(GameMode)(0),                        // 57: tfparser.v1.GameMode
+	(*MatchFilter)(nil),                  // 58: tfparser.v1.MatchFilter
+	(*durationpb.Duration)(nil),          // 59: google.protobuf.Duration
+	(MatchResult)(0),                     // 60: tfparser.v1.MatchResult
+	(ParseState)(0),                      // 61: tfparser.v1.ParseState
+	(Side)(0),                            // 62: tfparser.v1.Side
+	(*TradeUtilityStats)(nil),            // 63: tfparser.v1.TradeUtilityStats
+	(*AimStats)(nil),                     // 64: tfparser.v1.AimStats
+	(*PlayerName)(nil),                   // 65: tfparser.v1.PlayerName
+	(*Vector3)(nil),                      // 66: tfparser.v1.Vector3
 }
 var file_tfparser_v1_match_proto_depIdxs = []int32{
-	49, // 0: tfparser.v1.GetRankIconRequest.rank:type_name -> tfparser.v1.Rank
-	50, // 1: tfparser.v1.ListFilterOptionsRequest.game:type_name -> tfparser.v1.Game
-	20, // 2: tfparser.v1.ListFilterOptionsResponse.maps:type_name -> tfparser.v1.MapOption
-	21, // 3: tfparser.v1.ListFilterOptionsResponse.sources:type_name -> tfparser.v1.SourceOption
-	22, // 4: tfparser.v1.ListFilterOptionsResponse.modes:type_name -> tfparser.v1.ModeOption
-	19, // 5: tfparser.v1.ListFilterOptionsResponse.premier_seasons:type_name -> tfparser.v1.PremierSeason
-	16, // 6: tfparser.v1.ListFilterOptionsResponse.games:type_name -> tfparser.v1.GameOption
-	50, // 7: tfparser.v1.GameOption.game:type_name -> tfparser.v1.Game
-	51, // 8: tfparser.v1.PremierSeason.start:type_name -> google.protobuf.Timestamp
-	51, // 9: tfparser.v1.PremierSeason.end:type_name -> google.protobuf.Timestamp
-	52, // 10: tfparser.v1.SourceOption.source:type_name -> tfparser.v1.MatchSource
-	53, // 11: tfparser.v1.ModeOption.mode:type_name -> tfparser.v1.GameMode
-	54, // 12: tfparser.v1.ListMatchesRequest.filter:type_name -> tfparser.v1.MatchFilter
-	25, // 13: tfparser.v1.ListMatchesRequest.sort:type_name -> tfparser.v1.MatchSort
-	26, // 14: tfparser.v1.ListMatchesResponse.matches:type_name -> tfparser.v1.MatchSummary
+	53, // 0: tfparser.v1.GetRankIconRequest.rank:type_name -> tfparser.v1.Rank
+	54, // 1: tfparser.v1.ListFilterOptionsRequest.game:type_name -> tfparser.v1.Game
+	21, // 2: tfparser.v1.ListFilterOptionsResponse.maps:type_name -> tfparser.v1.MapOption
+	22, // 3: tfparser.v1.ListFilterOptionsResponse.sources:type_name -> tfparser.v1.SourceOption
+	23, // 4: tfparser.v1.ListFilterOptionsResponse.modes:type_name -> tfparser.v1.ModeOption
+	20, // 5: tfparser.v1.ListFilterOptionsResponse.premier_seasons:type_name -> tfparser.v1.PremierSeason
+	17, // 6: tfparser.v1.ListFilterOptionsResponse.games:type_name -> tfparser.v1.GameOption
+	54, // 7: tfparser.v1.GameOption.game:type_name -> tfparser.v1.Game
+	55, // 8: tfparser.v1.PremierSeason.start:type_name -> google.protobuf.Timestamp
+	55, // 9: tfparser.v1.PremierSeason.end:type_name -> google.protobuf.Timestamp
+	56, // 10: tfparser.v1.SourceOption.source:type_name -> tfparser.v1.MatchSource
+	57, // 11: tfparser.v1.ModeOption.mode:type_name -> tfparser.v1.GameMode
+	58, // 12: tfparser.v1.ListMatchesRequest.filter:type_name -> tfparser.v1.MatchFilter
+	26, // 13: tfparser.v1.ListMatchesRequest.sort:type_name -> tfparser.v1.MatchSort
+	27, // 14: tfparser.v1.ListMatchesResponse.matches:type_name -> tfparser.v1.MatchSummary
 	4,  // 15: tfparser.v1.MatchSort.field:type_name -> tfparser.v1.MatchSort.Field
-	50, // 16: tfparser.v1.MatchSummary.game:type_name -> tfparser.v1.Game
-	53, // 17: tfparser.v1.MatchSummary.mode:type_name -> tfparser.v1.GameMode
-	52, // 18: tfparser.v1.MatchSummary.source:type_name -> tfparser.v1.MatchSource
-	51, // 19: tfparser.v1.MatchSummary.start_time:type_name -> google.protobuf.Timestamp
-	55, // 20: tfparser.v1.MatchSummary.duration:type_name -> google.protobuf.Duration
-	56, // 21: tfparser.v1.MatchSummary.result:type_name -> tfparser.v1.MatchResult
-	27, // 22: tfparser.v1.MatchSummary.perspective_stats:type_name -> tfparser.v1.PlayerMatchStats
-	49, // 23: tfparser.v1.MatchSummary.perspective_rank:type_name -> tfparser.v1.Rank
-	49, // 24: tfparser.v1.MatchSummary.average_rank:type_name -> tfparser.v1.Rank
-	57, // 25: tfparser.v1.MatchSummary.parse_state:type_name -> tfparser.v1.ParseState
+	54, // 16: tfparser.v1.MatchSummary.game:type_name -> tfparser.v1.Game
+	57, // 17: tfparser.v1.MatchSummary.mode:type_name -> tfparser.v1.GameMode
+	56, // 18: tfparser.v1.MatchSummary.source:type_name -> tfparser.v1.MatchSource
+	55, // 19: tfparser.v1.MatchSummary.start_time:type_name -> google.protobuf.Timestamp
+	59, // 20: tfparser.v1.MatchSummary.duration:type_name -> google.protobuf.Duration
+	60, // 21: tfparser.v1.MatchSummary.result:type_name -> tfparser.v1.MatchResult
+	28, // 22: tfparser.v1.MatchSummary.perspective_stats:type_name -> tfparser.v1.PlayerMatchStats
+	53, // 23: tfparser.v1.MatchSummary.perspective_rank:type_name -> tfparser.v1.Rank
+	53, // 24: tfparser.v1.MatchSummary.average_rank:type_name -> tfparser.v1.Rank
+	61, // 25: tfparser.v1.MatchSummary.parse_state:type_name -> tfparser.v1.ParseState
 	0,  // 26: tfparser.v1.MatchSummary.demo_unavailable:type_name -> tfparser.v1.DemoUnavailable
-	26, // 27: tfparser.v1.GetMatchResponse.summary:type_name -> tfparser.v1.MatchSummary
-	30, // 28: tfparser.v1.GetMatchResponse.halves:type_name -> tfparser.v1.HalfScore
-	31, // 29: tfparser.v1.GetMatchResponse.teams:type_name -> tfparser.v1.MatchTeam
-	58, // 30: tfparser.v1.MatchTeam.final_side:type_name -> tfparser.v1.Side
-	49, // 31: tfparser.v1.MatchTeam.average_rank:type_name -> tfparser.v1.Rank
-	33, // 32: tfparser.v1.MatchTeam.players:type_name -> tfparser.v1.MatchPlayer
-	27, // 33: tfparser.v1.PartStats.stats:type_name -> tfparser.v1.PlayerMatchStats
-	59, // 34: tfparser.v1.PartStats.trade_utility:type_name -> tfparser.v1.TradeUtilityStats
-	60, // 35: tfparser.v1.PartStats.aim:type_name -> tfparser.v1.AimStats
-	61, // 36: tfparser.v1.MatchPlayer.name:type_name -> tfparser.v1.PlayerName
-	49, // 37: tfparser.v1.MatchPlayer.rank:type_name -> tfparser.v1.Rank
-	27, // 38: tfparser.v1.MatchPlayer.stats:type_name -> tfparser.v1.PlayerMatchStats
-	34, // 39: tfparser.v1.MatchPlayer.played_rounds:type_name -> tfparser.v1.RoundRange
-	59, // 40: tfparser.v1.MatchPlayer.trade_utility:type_name -> tfparser.v1.TradeUtilityStats
-	60, // 41: tfparser.v1.MatchPlayer.aim:type_name -> tfparser.v1.AimStats
-	32, // 42: tfparser.v1.MatchPlayer.ct:type_name -> tfparser.v1.PartStats
-	32, // 43: tfparser.v1.MatchPlayer.t:type_name -> tfparser.v1.PartStats
-	32, // 44: tfparser.v1.MatchPlayer.first_half:type_name -> tfparser.v1.PartStats
-	32, // 45: tfparser.v1.MatchPlayer.second_half:type_name -> tfparser.v1.PartStats
-	32, // 46: tfparser.v1.MatchPlayer.overtime:type_name -> tfparser.v1.PartStats
-	37, // 47: tfparser.v1.ListRoundsResponse.rounds:type_name -> tfparser.v1.RoundSummary
-	58, // 48: tfparser.v1.RoundSummary.winner_side:type_name -> tfparser.v1.Side
+	27, // 27: tfparser.v1.GetMatchResponse.summary:type_name -> tfparser.v1.MatchSummary
+	31, // 28: tfparser.v1.GetMatchResponse.halves:type_name -> tfparser.v1.HalfScore
+	32, // 29: tfparser.v1.GetMatchResponse.teams:type_name -> tfparser.v1.MatchTeam
+	62, // 30: tfparser.v1.MatchTeam.final_side:type_name -> tfparser.v1.Side
+	53, // 31: tfparser.v1.MatchTeam.average_rank:type_name -> tfparser.v1.Rank
+	34, // 32: tfparser.v1.MatchTeam.players:type_name -> tfparser.v1.MatchPlayer
+	28, // 33: tfparser.v1.PartStats.stats:type_name -> tfparser.v1.PlayerMatchStats
+	63, // 34: tfparser.v1.PartStats.trade_utility:type_name -> tfparser.v1.TradeUtilityStats
+	64, // 35: tfparser.v1.PartStats.aim:type_name -> tfparser.v1.AimStats
+	65, // 36: tfparser.v1.MatchPlayer.name:type_name -> tfparser.v1.PlayerName
+	53, // 37: tfparser.v1.MatchPlayer.rank:type_name -> tfparser.v1.Rank
+	28, // 38: tfparser.v1.MatchPlayer.stats:type_name -> tfparser.v1.PlayerMatchStats
+	35, // 39: tfparser.v1.MatchPlayer.played_rounds:type_name -> tfparser.v1.RoundRange
+	63, // 40: tfparser.v1.MatchPlayer.trade_utility:type_name -> tfparser.v1.TradeUtilityStats
+	64, // 41: tfparser.v1.MatchPlayer.aim:type_name -> tfparser.v1.AimStats
+	33, // 42: tfparser.v1.MatchPlayer.ct:type_name -> tfparser.v1.PartStats
+	33, // 43: tfparser.v1.MatchPlayer.t:type_name -> tfparser.v1.PartStats
+	33, // 44: tfparser.v1.MatchPlayer.first_half:type_name -> tfparser.v1.PartStats
+	33, // 45: tfparser.v1.MatchPlayer.second_half:type_name -> tfparser.v1.PartStats
+	33, // 46: tfparser.v1.MatchPlayer.overtime:type_name -> tfparser.v1.PartStats
+	38, // 47: tfparser.v1.ListRoundsResponse.rounds:type_name -> tfparser.v1.RoundSummary
+	62, // 48: tfparser.v1.RoundSummary.winner_side:type_name -> tfparser.v1.Side
 	1,  // 49: tfparser.v1.RoundSummary.end_reason:type_name -> tfparser.v1.RoundEndReason
 	2,  // 50: tfparser.v1.RoundSummary.own_buy:type_name -> tfparser.v1.BuyType
 	2,  // 51: tfparser.v1.RoundSummary.opponent_buy:type_name -> tfparser.v1.BuyType
 	3,  // 52: tfparser.v1.RoundSummary.recording:type_name -> tfparser.v1.RoundRecording
-	39, // 53: tfparser.v1.RoundSummary.kills:type_name -> tfparser.v1.RoundKills
-	38, // 54: tfparser.v1.RoundSummary.kill_pairs:type_name -> tfparser.v1.KillPair
-	37, // 55: tfparser.v1.GetRoundResponse.summary:type_name -> tfparser.v1.RoundSummary
-	46, // 56: tfparser.v1.GetRoundResponse.kills:type_name -> tfparser.v1.KillEvent
-	47, // 57: tfparser.v1.GetRoundResponse.players:type_name -> tfparser.v1.RoundPlayer
-	5,  // 58: tfparser.v1.GetRoundMovementResponse.speeds:type_name -> tfparser.v1.GetRoundMovementResponse.Speeds
-	44, // 59: tfparser.v1.GetRoundMovementResponse.players:type_name -> tfparser.v1.PlayerMovement
-	55, // 60: tfparser.v1.GetRoundMovementResponse.freeze_time:type_name -> google.protobuf.Duration
-	55, // 61: tfparser.v1.GetRoundMovementResponse.duration:type_name -> google.protobuf.Duration
-	55, // 62: tfparser.v1.PlayerMovement.start:type_name -> google.protobuf.Duration
-	45, // 63: tfparser.v1.PlayerMovement.shots:type_name -> tfparser.v1.FirstShot
-	55, // 64: tfparser.v1.FirstShot.time_in_round:type_name -> google.protobuf.Duration
-	55, // 65: tfparser.v1.KillEvent.time_in_round:type_name -> google.protobuf.Duration
-	62, // 66: tfparser.v1.KillEvent.killer_position:type_name -> tfparser.v1.Vector3
-	62, // 67: tfparser.v1.KillEvent.victim_position:type_name -> tfparser.v1.Vector3
-	61, // 68: tfparser.v1.RoundPlayer.name:type_name -> tfparser.v1.PlayerName
-	58, // 69: tfparser.v1.RoundPlayer.side:type_name -> tfparser.v1.Side
-	48, // 70: tfparser.v1.RoundPlayer.economy:type_name -> tfparser.v1.Economy
-	23, // 71: tfparser.v1.MatchService.ListMatches:input_type -> tfparser.v1.ListMatchesRequest
-	28, // 72: tfparser.v1.MatchService.GetMatch:input_type -> tfparser.v1.GetMatchRequest
-	35, // 73: tfparser.v1.MatchService.ListRounds:input_type -> tfparser.v1.ListRoundsRequest
-	40, // 74: tfparser.v1.MatchService.GetRound:input_type -> tfparser.v1.GetRoundRequest
-	42, // 75: tfparser.v1.MatchService.GetRoundMovement:input_type -> tfparser.v1.GetRoundMovementRequest
-	14, // 76: tfparser.v1.MatchService.ListFilterOptions:input_type -> tfparser.v1.ListFilterOptionsRequest
-	6,  // 77: tfparser.v1.MatchService.GetMapIcon:input_type -> tfparser.v1.GetMapIconRequest
-	10, // 78: tfparser.v1.MatchService.GetMapImage:input_type -> tfparser.v1.GetMapImageRequest
-	12, // 79: tfparser.v1.MatchService.GetRankIcon:input_type -> tfparser.v1.GetRankIconRequest
-	8,  // 80: tfparser.v1.MatchService.GetWeaponIcon:input_type -> tfparser.v1.GetWeaponIconRequest
-	17, // 81: tfparser.v1.MatchService.RetryDownload:input_type -> tfparser.v1.RetryDownloadRequest
-	24, // 82: tfparser.v1.MatchService.ListMatches:output_type -> tfparser.v1.ListMatchesResponse
-	29, // 83: tfparser.v1.MatchService.GetMatch:output_type -> tfparser.v1.GetMatchResponse
-	36, // 84: tfparser.v1.MatchService.ListRounds:output_type -> tfparser.v1.ListRoundsResponse
-	41, // 85: tfparser.v1.MatchService.GetRound:output_type -> tfparser.v1.GetRoundResponse
-	43, // 86: tfparser.v1.MatchService.GetRoundMovement:output_type -> tfparser.v1.GetRoundMovementResponse
-	15, // 87: tfparser.v1.MatchService.ListFilterOptions:output_type -> tfparser.v1.ListFilterOptionsResponse
-	7,  // 88: tfparser.v1.MatchService.GetMapIcon:output_type -> tfparser.v1.GetMapIconResponse
-	11, // 89: tfparser.v1.MatchService.GetMapImage:output_type -> tfparser.v1.GetMapImageResponse
-	13, // 90: tfparser.v1.MatchService.GetRankIcon:output_type -> tfparser.v1.GetRankIconResponse
-	9,  // 91: tfparser.v1.MatchService.GetWeaponIcon:output_type -> tfparser.v1.GetWeaponIconResponse
-	18, // 92: tfparser.v1.MatchService.RetryDownload:output_type -> tfparser.v1.RetryDownloadResponse
-	82, // [82:93] is the sub-list for method output_type
-	71, // [71:82] is the sub-list for method input_type
-	71, // [71:71] is the sub-list for extension type_name
-	71, // [71:71] is the sub-list for extension extendee
-	0,  // [0:71] is the sub-list for field type_name
+	40, // 53: tfparser.v1.RoundSummary.kills:type_name -> tfparser.v1.RoundKills
+	39, // 54: tfparser.v1.RoundSummary.kill_pairs:type_name -> tfparser.v1.KillPair
+	38, // 55: tfparser.v1.GetRoundResponse.summary:type_name -> tfparser.v1.RoundSummary
+	48, // 56: tfparser.v1.GetRoundResponse.kills:type_name -> tfparser.v1.KillEvent
+	49, // 57: tfparser.v1.GetRoundResponse.players:type_name -> tfparser.v1.RoundPlayer
+	43, // 58: tfparser.v1.GetRoundResponse.events:type_name -> tfparser.v1.RoundEvent
+	5,  // 59: tfparser.v1.RoundEvent.kind:type_name -> tfparser.v1.RoundEvent.Kind
+	59, // 60: tfparser.v1.RoundEvent.time_in_round:type_name -> google.protobuf.Duration
+	47, // 61: tfparser.v1.RoundEvent.opening:type_name -> tfparser.v1.FirstShot
+	52, // 62: tfparser.v1.RoundEvent.target_blind:type_name -> tfparser.v1.RoundEvent.Blind
+	52, // 63: tfparser.v1.RoundEvent.player_blind:type_name -> tfparser.v1.RoundEvent.Blind
+	51, // 64: tfparser.v1.RoundEvent.blinded:type_name -> tfparser.v1.RoundEvent.Blinded
+	6,  // 65: tfparser.v1.GetRoundMovementResponse.speeds:type_name -> tfparser.v1.GetRoundMovementResponse.Speeds
+	46, // 66: tfparser.v1.GetRoundMovementResponse.players:type_name -> tfparser.v1.PlayerMovement
+	59, // 67: tfparser.v1.GetRoundMovementResponse.freeze_time:type_name -> google.protobuf.Duration
+	59, // 68: tfparser.v1.GetRoundMovementResponse.duration:type_name -> google.protobuf.Duration
+	59, // 69: tfparser.v1.PlayerMovement.start:type_name -> google.protobuf.Duration
+	47, // 70: tfparser.v1.PlayerMovement.shots:type_name -> tfparser.v1.FirstShot
+	59, // 71: tfparser.v1.FirstShot.time_in_round:type_name -> google.protobuf.Duration
+	59, // 72: tfparser.v1.KillEvent.time_in_round:type_name -> google.protobuf.Duration
+	66, // 73: tfparser.v1.KillEvent.killer_position:type_name -> tfparser.v1.Vector3
+	66, // 74: tfparser.v1.KillEvent.victim_position:type_name -> tfparser.v1.Vector3
+	65, // 75: tfparser.v1.RoundPlayer.name:type_name -> tfparser.v1.PlayerName
+	62, // 76: tfparser.v1.RoundPlayer.side:type_name -> tfparser.v1.Side
+	50, // 77: tfparser.v1.RoundPlayer.economy:type_name -> tfparser.v1.Economy
+	59, // 78: tfparser.v1.RoundEvent.Blinded.duration:type_name -> google.protobuf.Duration
+	59, // 79: tfparser.v1.RoundEvent.Blind.before:type_name -> google.protobuf.Duration
+	59, // 80: tfparser.v1.RoundEvent.Blind.duration:type_name -> google.protobuf.Duration
+	24, // 81: tfparser.v1.MatchService.ListMatches:input_type -> tfparser.v1.ListMatchesRequest
+	29, // 82: tfparser.v1.MatchService.GetMatch:input_type -> tfparser.v1.GetMatchRequest
+	36, // 83: tfparser.v1.MatchService.ListRounds:input_type -> tfparser.v1.ListRoundsRequest
+	41, // 84: tfparser.v1.MatchService.GetRound:input_type -> tfparser.v1.GetRoundRequest
+	44, // 85: tfparser.v1.MatchService.GetRoundMovement:input_type -> tfparser.v1.GetRoundMovementRequest
+	15, // 86: tfparser.v1.MatchService.ListFilterOptions:input_type -> tfparser.v1.ListFilterOptionsRequest
+	7,  // 87: tfparser.v1.MatchService.GetMapIcon:input_type -> tfparser.v1.GetMapIconRequest
+	11, // 88: tfparser.v1.MatchService.GetMapImage:input_type -> tfparser.v1.GetMapImageRequest
+	13, // 89: tfparser.v1.MatchService.GetRankIcon:input_type -> tfparser.v1.GetRankIconRequest
+	9,  // 90: tfparser.v1.MatchService.GetWeaponIcon:input_type -> tfparser.v1.GetWeaponIconRequest
+	18, // 91: tfparser.v1.MatchService.RetryDownload:input_type -> tfparser.v1.RetryDownloadRequest
+	25, // 92: tfparser.v1.MatchService.ListMatches:output_type -> tfparser.v1.ListMatchesResponse
+	30, // 93: tfparser.v1.MatchService.GetMatch:output_type -> tfparser.v1.GetMatchResponse
+	37, // 94: tfparser.v1.MatchService.ListRounds:output_type -> tfparser.v1.ListRoundsResponse
+	42, // 95: tfparser.v1.MatchService.GetRound:output_type -> tfparser.v1.GetRoundResponse
+	45, // 96: tfparser.v1.MatchService.GetRoundMovement:output_type -> tfparser.v1.GetRoundMovementResponse
+	16, // 97: tfparser.v1.MatchService.ListFilterOptions:output_type -> tfparser.v1.ListFilterOptionsResponse
+	8,  // 98: tfparser.v1.MatchService.GetMapIcon:output_type -> tfparser.v1.GetMapIconResponse
+	12, // 99: tfparser.v1.MatchService.GetMapImage:output_type -> tfparser.v1.GetMapImageResponse
+	14, // 100: tfparser.v1.MatchService.GetRankIcon:output_type -> tfparser.v1.GetRankIconResponse
+	10, // 101: tfparser.v1.MatchService.GetWeaponIcon:output_type -> tfparser.v1.GetWeaponIconResponse
+	19, // 102: tfparser.v1.MatchService.RetryDownload:output_type -> tfparser.v1.RetryDownloadResponse
+	92, // [92:103] is the sub-list for method output_type
+	81, // [81:92] is the sub-list for method input_type
+	81, // [81:81] is the sub-list for extension type_name
+	81, // [81:81] is the sub-list for extension extendee
+	0,  // [0:81] is the sub-list for field type_name
 }
 
 func init() { file_tfparser_v1_match_proto_init() }
@@ -4120,16 +4547,16 @@ func file_tfparser_v1_match_proto_init() {
 	}
 	file_tfparser_v1_common_proto_init()
 	file_tfparser_v1_match_proto_msgTypes[21].OneofWrappers = []any{}
-	file_tfparser_v1_match_proto_msgTypes[39].OneofWrappers = []any{}
 	file_tfparser_v1_match_proto_msgTypes[40].OneofWrappers = []any{}
 	file_tfparser_v1_match_proto_msgTypes[41].OneofWrappers = []any{}
+	file_tfparser_v1_match_proto_msgTypes[42].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tfparser_v1_match_proto_rawDesc), len(file_tfparser_v1_match_proto_rawDesc)),
-			NumEnums:      6,
-			NumMessages:   43,
+			NumEnums:      7,
+			NumMessages:   46,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

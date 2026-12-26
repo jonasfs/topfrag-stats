@@ -29,6 +29,7 @@ var uiIcons = map[string]string{
 	"panorama/images/icons/ui/bomb_c4":              "ui_bomb",
 	"panorama/images/icons/ui/defuser_white":        "ui_defused",
 	"panorama/images/icons/ui/clock":                "ui_time",
+	"panorama/images/icons/ui/steam_logo_white":     "ui_steam",
 	"panorama/images/hud/deathnotice/icon_headshot": "ui_headshot",
 	"panorama/images/hud/deathnotice/penetrate":     "ui_wallbang",
 }

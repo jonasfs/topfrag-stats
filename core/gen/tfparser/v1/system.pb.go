@@ -248,7 +248,7 @@ func (x GameIntegration_State) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use GameIntegration_State.Descriptor instead.
 func (GameIntegration_State) EnumDescriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{10, 0}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{12, 0}
 }
 
 type SteamConnection_State int32
@@ -310,7 +310,7 @@ func (x SteamConnection_State) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SteamConnection_State.Descriptor instead.
 func (SteamConnection_State) EnumDescriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{11, 0}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{13, 0}
 }
 
 type JobProgress_Kind int32
@@ -375,7 +375,7 @@ func (x JobProgress_Kind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use JobProgress_Kind.Descriptor instead.
 func (JobProgress_Kind) EnumDescriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{30, 0}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{32, 0}
 }
 
 type Notification_Kind int32
@@ -439,7 +439,7 @@ func (x Notification_Kind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Notification_Kind.Descriptor instead.
 func (Notification_Kind) EnumDescriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{34, 0}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{36, 0}
 }
 
 type GetStatusRequest struct {
@@ -709,6 +709,78 @@ func (x *UpdateStatus) GetPageUrl() string {
 	return ""
 }
 
+type CheckForMatchesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CheckForMatchesRequest) Reset() {
+	*x = CheckForMatchesRequest{}
+	mi := &file_tfparser_v1_system_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CheckForMatchesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CheckForMatchesRequest) ProtoMessage() {}
+
+func (x *CheckForMatchesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tfparser_v1_system_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CheckForMatchesRequest.ProtoReflect.Descriptor instead.
+func (*CheckForMatchesRequest) Descriptor() ([]byte, []int) {
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{3}
+}
+
+type CheckForMatchesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CheckForMatchesResponse) Reset() {
+	*x = CheckForMatchesResponse{}
+	mi := &file_tfparser_v1_system_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CheckForMatchesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CheckForMatchesResponse) ProtoMessage() {}
+
+func (x *CheckForMatchesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tfparser_v1_system_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CheckForMatchesResponse.ProtoReflect.Descriptor instead.
+func (*CheckForMatchesResponse) Descriptor() ([]byte, []int) {
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{4}
+}
+
 type CheckForUpdateRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -717,7 +789,7 @@ type CheckForUpdateRequest struct {
 
 func (x *CheckForUpdateRequest) Reset() {
 	*x = CheckForUpdateRequest{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[3]
+	mi := &file_tfparser_v1_system_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -729,7 +801,7 @@ func (x *CheckForUpdateRequest) String() string {
 func (*CheckForUpdateRequest) ProtoMessage() {}
 
 func (x *CheckForUpdateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[3]
+	mi := &file_tfparser_v1_system_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -742,7 +814,7 @@ func (x *CheckForUpdateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckForUpdateRequest.ProtoReflect.Descriptor instead.
 func (*CheckForUpdateRequest) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{3}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{5}
 }
 
 type CheckForUpdateResponse struct {
@@ -754,7 +826,7 @@ type CheckForUpdateResponse struct {
 
 func (x *CheckForUpdateResponse) Reset() {
 	*x = CheckForUpdateResponse{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[4]
+	mi := &file_tfparser_v1_system_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -766,7 +838,7 @@ func (x *CheckForUpdateResponse) String() string {
 func (*CheckForUpdateResponse) ProtoMessage() {}
 
 func (x *CheckForUpdateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[4]
+	mi := &file_tfparser_v1_system_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -779,7 +851,7 @@ func (x *CheckForUpdateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckForUpdateResponse.ProtoReflect.Descriptor instead.
 func (*CheckForUpdateResponse) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{4}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *CheckForUpdateResponse) GetUpdate() *UpdateStatus {
@@ -797,7 +869,7 @@ type InstallUpdateRequest struct {
 
 func (x *InstallUpdateRequest) Reset() {
 	*x = InstallUpdateRequest{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[5]
+	mi := &file_tfparser_v1_system_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -809,7 +881,7 @@ func (x *InstallUpdateRequest) String() string {
 func (*InstallUpdateRequest) ProtoMessage() {}
 
 func (x *InstallUpdateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[5]
+	mi := &file_tfparser_v1_system_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -822,7 +894,7 @@ func (x *InstallUpdateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstallUpdateRequest.ProtoReflect.Descriptor instead.
 func (*InstallUpdateRequest) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{5}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{7}
 }
 
 type InstallUpdateResponse struct {
@@ -833,7 +905,7 @@ type InstallUpdateResponse struct {
 
 func (x *InstallUpdateResponse) Reset() {
 	*x = InstallUpdateResponse{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[6]
+	mi := &file_tfparser_v1_system_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -845,7 +917,7 @@ func (x *InstallUpdateResponse) String() string {
 func (*InstallUpdateResponse) ProtoMessage() {}
 
 func (x *InstallUpdateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[6]
+	mi := &file_tfparser_v1_system_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -858,20 +930,22 @@ func (x *InstallUpdateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstallUpdateResponse.ProtoReflect.Descriptor instead.
 func (*InstallUpdateResponse) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{6}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{8}
 }
 
 type SteamHistoryStatus struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// How far back it is in the mode being read, to about a month; unset at the start.
-	Reached       *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=reached,proto3" json:"reached,omitempty"`
+	Reached *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=reached,proto3" json:"reached,omitempty"`
+	// Roughly how much is done: how long an account's history is isn't known until its end.
+	Percent       int32 `protobuf:"varint,2,opt,name=percent,proto3" json:"percent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SteamHistoryStatus) Reset() {
 	*x = SteamHistoryStatus{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[7]
+	mi := &file_tfparser_v1_system_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -883,7 +957,7 @@ func (x *SteamHistoryStatus) String() string {
 func (*SteamHistoryStatus) ProtoMessage() {}
 
 func (x *SteamHistoryStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[7]
+	mi := &file_tfparser_v1_system_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -896,7 +970,7 @@ func (x *SteamHistoryStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SteamHistoryStatus.ProtoReflect.Descriptor instead.
 func (*SteamHistoryStatus) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{7}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SteamHistoryStatus) GetReached() *timestamppb.Timestamp {
@@ -904,6 +978,13 @@ func (x *SteamHistoryStatus) GetReached() *timestamppb.Timestamp {
 		return x.Reached
 	}
 	return nil
+}
+
+func (x *SteamHistoryStatus) GetPercent() int32 {
+	if x != nil {
+		return x.Percent
+	}
+	return 0
 }
 
 // Automatic downloads. The UI shows the hints from these fields.
@@ -934,7 +1015,7 @@ type DownloadsStatus struct {
 
 func (x *DownloadsStatus) Reset() {
 	*x = DownloadsStatus{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[8]
+	mi := &file_tfparser_v1_system_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -946,7 +1027,7 @@ func (x *DownloadsStatus) String() string {
 func (*DownloadsStatus) ProtoMessage() {}
 
 func (x *DownloadsStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[8]
+	mi := &file_tfparser_v1_system_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -959,7 +1040,7 @@ func (x *DownloadsStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DownloadsStatus.ProtoReflect.Descriptor instead.
 func (*DownloadsStatus) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{8}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *DownloadsStatus) GetFailed() int32 {
@@ -1042,7 +1123,7 @@ type GameStatus struct {
 
 func (x *GameStatus) Reset() {
 	*x = GameStatus{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[9]
+	mi := &file_tfparser_v1_system_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1054,7 +1135,7 @@ func (x *GameStatus) String() string {
 func (*GameStatus) ProtoMessage() {}
 
 func (x *GameStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[9]
+	mi := &file_tfparser_v1_system_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1067,7 +1148,7 @@ func (x *GameStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GameStatus.ProtoReflect.Descriptor instead.
 func (*GameStatus) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{9}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GameStatus) GetRunning() bool {
@@ -1126,7 +1207,7 @@ type GameIntegration struct {
 
 func (x *GameIntegration) Reset() {
 	*x = GameIntegration{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[10]
+	mi := &file_tfparser_v1_system_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1138,7 +1219,7 @@ func (x *GameIntegration) String() string {
 func (*GameIntegration) ProtoMessage() {}
 
 func (x *GameIntegration) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[10]
+	mi := &file_tfparser_v1_system_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1151,7 +1232,7 @@ func (x *GameIntegration) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GameIntegration.ProtoReflect.Descriptor instead.
 func (*GameIntegration) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{10}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GameIntegration) GetState() GameIntegration_State {
@@ -1193,7 +1274,7 @@ type SteamConnection struct {
 
 func (x *SteamConnection) Reset() {
 	*x = SteamConnection{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[11]
+	mi := &file_tfparser_v1_system_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1205,7 +1286,7 @@ func (x *SteamConnection) String() string {
 func (*SteamConnection) ProtoMessage() {}
 
 func (x *SteamConnection) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[11]
+	mi := &file_tfparser_v1_system_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1218,7 +1299,7 @@ func (x *SteamConnection) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SteamConnection.ProtoReflect.Descriptor instead.
 func (*SteamConnection) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{11}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *SteamConnection) GetState() SteamConnection_State {
@@ -1263,7 +1344,7 @@ type Settings struct {
 
 func (x *Settings) Reset() {
 	*x = Settings{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[12]
+	mi := &file_tfparser_v1_system_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1275,7 +1356,7 @@ func (x *Settings) String() string {
 func (*Settings) ProtoMessage() {}
 
 func (x *Settings) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[12]
+	mi := &file_tfparser_v1_system_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1288,7 +1369,7 @@ func (x *Settings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Settings.ProtoReflect.Descriptor instead.
 func (*Settings) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{12}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *Settings) GetViewingAsSteamId() uint64 {
@@ -1393,7 +1474,7 @@ type NotificationSettings struct {
 
 func (x *NotificationSettings) Reset() {
 	*x = NotificationSettings{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[13]
+	mi := &file_tfparser_v1_system_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1405,7 +1486,7 @@ func (x *NotificationSettings) String() string {
 func (*NotificationSettings) ProtoMessage() {}
 
 func (x *NotificationSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[13]
+	mi := &file_tfparser_v1_system_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1418,7 +1499,7 @@ func (x *NotificationSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NotificationSettings.ProtoReflect.Descriptor instead.
 func (*NotificationSettings) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{13}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *NotificationSettings) GetNewBans() bool {
@@ -1453,7 +1534,7 @@ type BackupSettings struct {
 
 func (x *BackupSettings) Reset() {
 	*x = BackupSettings{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[14]
+	mi := &file_tfparser_v1_system_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1465,7 +1546,7 @@ func (x *BackupSettings) String() string {
 func (*BackupSettings) ProtoMessage() {}
 
 func (x *BackupSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[14]
+	mi := &file_tfparser_v1_system_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1478,7 +1559,7 @@ func (x *BackupSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BackupSettings.ProtoReflect.Descriptor instead.
 func (*BackupSettings) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{14}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *BackupSettings) GetFolder() string {
@@ -1510,7 +1591,7 @@ type BypassGamePauseRequest struct {
 
 func (x *BypassGamePauseRequest) Reset() {
 	*x = BypassGamePauseRequest{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[15]
+	mi := &file_tfparser_v1_system_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1522,7 +1603,7 @@ func (x *BypassGamePauseRequest) String() string {
 func (*BypassGamePauseRequest) ProtoMessage() {}
 
 func (x *BypassGamePauseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[15]
+	mi := &file_tfparser_v1_system_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1535,7 +1616,7 @@ func (x *BypassGamePauseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BypassGamePauseRequest.ProtoReflect.Descriptor instead.
 func (*BypassGamePauseRequest) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{15}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{17}
 }
 
 type BypassGamePauseResponse struct {
@@ -1546,7 +1627,7 @@ type BypassGamePauseResponse struct {
 
 func (x *BypassGamePauseResponse) Reset() {
 	*x = BypassGamePauseResponse{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[16]
+	mi := &file_tfparser_v1_system_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1558,7 +1639,7 @@ func (x *BypassGamePauseResponse) String() string {
 func (*BypassGamePauseResponse) ProtoMessage() {}
 
 func (x *BypassGamePauseResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[16]
+	mi := &file_tfparser_v1_system_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1571,7 +1652,7 @@ func (x *BypassGamePauseResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BypassGamePauseResponse.ProtoReflect.Descriptor instead.
 func (*BypassGamePauseResponse) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{16}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{18}
 }
 
 type GetSettingsRequest struct {
@@ -1582,7 +1663,7 @@ type GetSettingsRequest struct {
 
 func (x *GetSettingsRequest) Reset() {
 	*x = GetSettingsRequest{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[17]
+	mi := &file_tfparser_v1_system_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1594,7 +1675,7 @@ func (x *GetSettingsRequest) String() string {
 func (*GetSettingsRequest) ProtoMessage() {}
 
 func (x *GetSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[17]
+	mi := &file_tfparser_v1_system_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1607,7 +1688,7 @@ func (x *GetSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{17}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{19}
 }
 
 type GetSettingsResponse struct {
@@ -1619,7 +1700,7 @@ type GetSettingsResponse struct {
 
 func (x *GetSettingsResponse) Reset() {
 	*x = GetSettingsResponse{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[18]
+	mi := &file_tfparser_v1_system_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1631,7 +1712,7 @@ func (x *GetSettingsResponse) String() string {
 func (*GetSettingsResponse) ProtoMessage() {}
 
 func (x *GetSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[18]
+	mi := &file_tfparser_v1_system_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1644,7 +1725,7 @@ func (x *GetSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{18}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GetSettingsResponse) GetSettings() *Settings {
@@ -1664,7 +1745,7 @@ type UpdateSettingsRequest struct {
 
 func (x *UpdateSettingsRequest) Reset() {
 	*x = UpdateSettingsRequest{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[19]
+	mi := &file_tfparser_v1_system_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1676,7 +1757,7 @@ func (x *UpdateSettingsRequest) String() string {
 func (*UpdateSettingsRequest) ProtoMessage() {}
 
 func (x *UpdateSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[19]
+	mi := &file_tfparser_v1_system_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1689,7 +1770,7 @@ func (x *UpdateSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSettingsRequest.ProtoReflect.Descriptor instead.
 func (*UpdateSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{19}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *UpdateSettingsRequest) GetSettings() *Settings {
@@ -1715,7 +1796,7 @@ type UpdateSettingsResponse struct {
 
 func (x *UpdateSettingsResponse) Reset() {
 	*x = UpdateSettingsResponse{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[20]
+	mi := &file_tfparser_v1_system_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1727,7 +1808,7 @@ func (x *UpdateSettingsResponse) String() string {
 func (*UpdateSettingsResponse) ProtoMessage() {}
 
 func (x *UpdateSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[20]
+	mi := &file_tfparser_v1_system_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1740,7 +1821,7 @@ func (x *UpdateSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSettingsResponse.ProtoReflect.Descriptor instead.
 func (*UpdateSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{20}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *UpdateSettingsResponse) GetSettings() *Settings {
@@ -1762,7 +1843,7 @@ type PauseBackgroundWorkRequest struct {
 
 func (x *PauseBackgroundWorkRequest) Reset() {
 	*x = PauseBackgroundWorkRequest{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[21]
+	mi := &file_tfparser_v1_system_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1774,7 +1855,7 @@ func (x *PauseBackgroundWorkRequest) String() string {
 func (*PauseBackgroundWorkRequest) ProtoMessage() {}
 
 func (x *PauseBackgroundWorkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[21]
+	mi := &file_tfparser_v1_system_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1787,7 +1868,7 @@ func (x *PauseBackgroundWorkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PauseBackgroundWorkRequest.ProtoReflect.Descriptor instead.
 func (*PauseBackgroundWorkRequest) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{21}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *PauseBackgroundWorkRequest) GetResumeAt() *timestamppb.Timestamp {
@@ -1805,7 +1886,7 @@ type PauseBackgroundWorkResponse struct {
 
 func (x *PauseBackgroundWorkResponse) Reset() {
 	*x = PauseBackgroundWorkResponse{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[22]
+	mi := &file_tfparser_v1_system_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1817,7 +1898,7 @@ func (x *PauseBackgroundWorkResponse) String() string {
 func (*PauseBackgroundWorkResponse) ProtoMessage() {}
 
 func (x *PauseBackgroundWorkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[22]
+	mi := &file_tfparser_v1_system_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1830,7 +1911,7 @@ func (x *PauseBackgroundWorkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PauseBackgroundWorkResponse.ProtoReflect.Descriptor instead.
 func (*PauseBackgroundWorkResponse) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{22}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{24}
 }
 
 type ResumeBackgroundWorkRequest struct {
@@ -1841,7 +1922,7 @@ type ResumeBackgroundWorkRequest struct {
 
 func (x *ResumeBackgroundWorkRequest) Reset() {
 	*x = ResumeBackgroundWorkRequest{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[23]
+	mi := &file_tfparser_v1_system_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1853,7 +1934,7 @@ func (x *ResumeBackgroundWorkRequest) String() string {
 func (*ResumeBackgroundWorkRequest) ProtoMessage() {}
 
 func (x *ResumeBackgroundWorkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[23]
+	mi := &file_tfparser_v1_system_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1866,7 +1947,7 @@ func (x *ResumeBackgroundWorkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeBackgroundWorkRequest.ProtoReflect.Descriptor instead.
 func (*ResumeBackgroundWorkRequest) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{23}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{25}
 }
 
 type ResumeBackgroundWorkResponse struct {
@@ -1877,7 +1958,7 @@ type ResumeBackgroundWorkResponse struct {
 
 func (x *ResumeBackgroundWorkResponse) Reset() {
 	*x = ResumeBackgroundWorkResponse{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[24]
+	mi := &file_tfparser_v1_system_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1889,7 +1970,7 @@ func (x *ResumeBackgroundWorkResponse) String() string {
 func (*ResumeBackgroundWorkResponse) ProtoMessage() {}
 
 func (x *ResumeBackgroundWorkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[24]
+	mi := &file_tfparser_v1_system_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1902,7 +1983,7 @@ func (x *ResumeBackgroundWorkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeBackgroundWorkResponse.ProtoReflect.Descriptor instead.
 func (*ResumeBackgroundWorkResponse) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{24}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{26}
 }
 
 type WatchEventsRequest struct {
@@ -1913,7 +1994,7 @@ type WatchEventsRequest struct {
 
 func (x *WatchEventsRequest) Reset() {
 	*x = WatchEventsRequest{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[25]
+	mi := &file_tfparser_v1_system_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1925,7 +2006,7 @@ func (x *WatchEventsRequest) String() string {
 func (*WatchEventsRequest) ProtoMessage() {}
 
 func (x *WatchEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[25]
+	mi := &file_tfparser_v1_system_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1938,7 +2019,7 @@ func (x *WatchEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchEventsRequest.ProtoReflect.Descriptor instead.
 func (*WatchEventsRequest) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{25}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{27}
 }
 
 // Events only say what changed; the UI refetches with the normal calls.
@@ -1962,7 +2043,7 @@ type WatchEventsResponse struct {
 
 func (x *WatchEventsResponse) Reset() {
 	*x = WatchEventsResponse{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[26]
+	mi := &file_tfparser_v1_system_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1974,7 +2055,7 @@ func (x *WatchEventsResponse) String() string {
 func (*WatchEventsResponse) ProtoMessage() {}
 
 func (x *WatchEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[26]
+	mi := &file_tfparser_v1_system_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1987,7 +2068,7 @@ func (x *WatchEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchEventsResponse.ProtoReflect.Descriptor instead.
 func (*WatchEventsResponse) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{26}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *WatchEventsResponse) GetTime() *timestamppb.Timestamp {
@@ -2139,7 +2220,7 @@ type ShowWindow struct {
 
 func (x *ShowWindow) Reset() {
 	*x = ShowWindow{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[27]
+	mi := &file_tfparser_v1_system_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2151,7 +2232,7 @@ func (x *ShowWindow) String() string {
 func (*ShowWindow) ProtoMessage() {}
 
 func (x *ShowWindow) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[27]
+	mi := &file_tfparser_v1_system_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2164,7 +2245,7 @@ func (x *ShowWindow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShowWindow.ProtoReflect.Descriptor instead.
 func (*ShowWindow) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{27}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ShowWindow) GetOpen() *OpenTarget {
@@ -2189,7 +2270,7 @@ type OpenTarget struct {
 
 func (x *OpenTarget) Reset() {
 	*x = OpenTarget{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[28]
+	mi := &file_tfparser_v1_system_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2201,7 +2282,7 @@ func (x *OpenTarget) String() string {
 func (*OpenTarget) ProtoMessage() {}
 
 func (x *OpenTarget) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[28]
+	mi := &file_tfparser_v1_system_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2214,7 +2295,7 @@ func (x *OpenTarget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenTarget.ProtoReflect.Descriptor instead.
 func (*OpenTarget) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{28}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *OpenTarget) GetTarget() isOpenTarget_Target {
@@ -2283,7 +2364,7 @@ type Quitting struct {
 
 func (x *Quitting) Reset() {
 	*x = Quitting{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[29]
+	mi := &file_tfparser_v1_system_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2295,7 +2376,7 @@ func (x *Quitting) String() string {
 func (*Quitting) ProtoMessage() {}
 
 func (x *Quitting) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[29]
+	mi := &file_tfparser_v1_system_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2308,7 +2389,7 @@ func (x *Quitting) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Quitting.ProtoReflect.Descriptor instead.
 func (*Quitting) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{29}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{31}
 }
 
 type JobProgress struct {
@@ -2325,7 +2406,7 @@ type JobProgress struct {
 
 func (x *JobProgress) Reset() {
 	*x = JobProgress{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[30]
+	mi := &file_tfparser_v1_system_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2337,7 +2418,7 @@ func (x *JobProgress) String() string {
 func (*JobProgress) ProtoMessage() {}
 
 func (x *JobProgress) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[30]
+	mi := &file_tfparser_v1_system_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2350,7 +2431,7 @@ func (x *JobProgress) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JobProgress.ProtoReflect.Descriptor instead.
 func (*JobProgress) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{30}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *JobProgress) GetJobId() string {
@@ -2405,7 +2486,7 @@ type MatchChanged struct {
 
 func (x *MatchChanged) Reset() {
 	*x = MatchChanged{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[31]
+	mi := &file_tfparser_v1_system_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2417,7 +2498,7 @@ func (x *MatchChanged) String() string {
 func (*MatchChanged) ProtoMessage() {}
 
 func (x *MatchChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[31]
+	mi := &file_tfparser_v1_system_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2430,7 +2511,7 @@ func (x *MatchChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchChanged.ProtoReflect.Descriptor instead.
 func (*MatchChanged) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{31}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *MatchChanged) GetMatchId() string {
@@ -2457,7 +2538,7 @@ type StatsChanged struct {
 
 func (x *StatsChanged) Reset() {
 	*x = StatsChanged{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[32]
+	mi := &file_tfparser_v1_system_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2469,7 +2550,7 @@ func (x *StatsChanged) String() string {
 func (*StatsChanged) ProtoMessage() {}
 
 func (x *StatsChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[32]
+	mi := &file_tfparser_v1_system_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2482,7 +2563,7 @@ func (x *StatsChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatsChanged.ProtoReflect.Descriptor instead.
 func (*StatsChanged) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{32}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{34}
 }
 
 type PlayerChanged struct {
@@ -2494,7 +2575,7 @@ type PlayerChanged struct {
 
 func (x *PlayerChanged) Reset() {
 	*x = PlayerChanged{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[33]
+	mi := &file_tfparser_v1_system_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2506,7 +2587,7 @@ func (x *PlayerChanged) String() string {
 func (*PlayerChanged) ProtoMessage() {}
 
 func (x *PlayerChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[33]
+	mi := &file_tfparser_v1_system_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2519,7 +2600,7 @@ func (x *PlayerChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlayerChanged.ProtoReflect.Descriptor instead.
 func (*PlayerChanged) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{33}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *PlayerChanged) GetSteamId() uint64 {
@@ -2549,7 +2630,7 @@ type Notification struct {
 
 func (x *Notification) Reset() {
 	*x = Notification{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[34]
+	mi := &file_tfparser_v1_system_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2561,7 +2642,7 @@ func (x *Notification) String() string {
 func (*Notification) ProtoMessage() {}
 
 func (x *Notification) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[34]
+	mi := &file_tfparser_v1_system_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2574,7 +2655,7 @@ func (x *Notification) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Notification.ProtoReflect.Descriptor instead.
 func (*Notification) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{34}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *Notification) GetKind() Notification_Kind {
@@ -2670,7 +2751,7 @@ type Backup struct {
 
 func (x *Backup) Reset() {
 	*x = Backup{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[35]
+	mi := &file_tfparser_v1_system_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2682,7 +2763,7 @@ func (x *Backup) String() string {
 func (*Backup) ProtoMessage() {}
 
 func (x *Backup) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[35]
+	mi := &file_tfparser_v1_system_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2695,7 +2776,7 @@ func (x *Backup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Backup.ProtoReflect.Descriptor instead.
 func (*Backup) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{35}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *Backup) GetId() string {
@@ -2748,7 +2829,7 @@ type ListBackupsRequest struct {
 
 func (x *ListBackupsRequest) Reset() {
 	*x = ListBackupsRequest{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[36]
+	mi := &file_tfparser_v1_system_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2760,7 +2841,7 @@ func (x *ListBackupsRequest) String() string {
 func (*ListBackupsRequest) ProtoMessage() {}
 
 func (x *ListBackupsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[36]
+	mi := &file_tfparser_v1_system_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2773,7 +2854,7 @@ func (x *ListBackupsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBackupsRequest.ProtoReflect.Descriptor instead.
 func (*ListBackupsRequest) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{36}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{38}
 }
 
 type ListBackupsResponse struct {
@@ -2787,7 +2868,7 @@ type ListBackupsResponse struct {
 
 func (x *ListBackupsResponse) Reset() {
 	*x = ListBackupsResponse{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[37]
+	mi := &file_tfparser_v1_system_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2799,7 +2880,7 @@ func (x *ListBackupsResponse) String() string {
 func (*ListBackupsResponse) ProtoMessage() {}
 
 func (x *ListBackupsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[37]
+	mi := &file_tfparser_v1_system_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2812,7 +2893,7 @@ func (x *ListBackupsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBackupsResponse.ProtoReflect.Descriptor instead.
 func (*ListBackupsResponse) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{37}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ListBackupsResponse) GetBackups() []*Backup {
@@ -2837,7 +2918,7 @@ type CreateBackupRequest struct {
 
 func (x *CreateBackupRequest) Reset() {
 	*x = CreateBackupRequest{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[38]
+	mi := &file_tfparser_v1_system_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2849,7 +2930,7 @@ func (x *CreateBackupRequest) String() string {
 func (*CreateBackupRequest) ProtoMessage() {}
 
 func (x *CreateBackupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[38]
+	mi := &file_tfparser_v1_system_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2862,7 +2943,7 @@ func (x *CreateBackupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBackupRequest.ProtoReflect.Descriptor instead.
 func (*CreateBackupRequest) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{38}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{40}
 }
 
 type CreateBackupResponse struct {
@@ -2874,7 +2955,7 @@ type CreateBackupResponse struct {
 
 func (x *CreateBackupResponse) Reset() {
 	*x = CreateBackupResponse{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[39]
+	mi := &file_tfparser_v1_system_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2886,7 +2967,7 @@ func (x *CreateBackupResponse) String() string {
 func (*CreateBackupResponse) ProtoMessage() {}
 
 func (x *CreateBackupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[39]
+	mi := &file_tfparser_v1_system_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2899,7 +2980,7 @@ func (x *CreateBackupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBackupResponse.ProtoReflect.Descriptor instead.
 func (*CreateBackupResponse) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{39}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *CreateBackupResponse) GetBackup() *Backup {
@@ -2922,7 +3003,7 @@ type RestoreBackupRequest struct {
 
 func (x *RestoreBackupRequest) Reset() {
 	*x = RestoreBackupRequest{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[40]
+	mi := &file_tfparser_v1_system_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2934,7 +3015,7 @@ func (x *RestoreBackupRequest) String() string {
 func (*RestoreBackupRequest) ProtoMessage() {}
 
 func (x *RestoreBackupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[40]
+	mi := &file_tfparser_v1_system_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2947,7 +3028,7 @@ func (x *RestoreBackupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreBackupRequest.ProtoReflect.Descriptor instead.
 func (*RestoreBackupRequest) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{40}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *RestoreBackupRequest) GetSource() isRestoreBackupRequest_Source {
@@ -3002,7 +3083,7 @@ type RestoreBackupResponse struct {
 
 func (x *RestoreBackupResponse) Reset() {
 	*x = RestoreBackupResponse{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[41]
+	mi := &file_tfparser_v1_system_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3014,7 +3095,7 @@ func (x *RestoreBackupResponse) String() string {
 func (*RestoreBackupResponse) ProtoMessage() {}
 
 func (x *RestoreBackupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[41]
+	mi := &file_tfparser_v1_system_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3027,7 +3108,7 @@ func (x *RestoreBackupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreBackupResponse.ProtoReflect.Descriptor instead.
 func (*RestoreBackupResponse) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{41}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *RestoreBackupResponse) GetPrevious() *Backup {
@@ -3045,7 +3126,7 @@ type ShutdownRequest struct {
 
 func (x *ShutdownRequest) Reset() {
 	*x = ShutdownRequest{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[42]
+	mi := &file_tfparser_v1_system_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3057,7 +3138,7 @@ func (x *ShutdownRequest) String() string {
 func (*ShutdownRequest) ProtoMessage() {}
 
 func (x *ShutdownRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[42]
+	mi := &file_tfparser_v1_system_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3070,7 +3151,7 @@ func (x *ShutdownRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShutdownRequest.ProtoReflect.Descriptor instead.
 func (*ShutdownRequest) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{42}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{44}
 }
 
 type ShutdownResponse struct {
@@ -3081,7 +3162,7 @@ type ShutdownResponse struct {
 
 func (x *ShutdownResponse) Reset() {
 	*x = ShutdownResponse{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[43]
+	mi := &file_tfparser_v1_system_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3093,7 +3174,7 @@ func (x *ShutdownResponse) String() string {
 func (*ShutdownResponse) ProtoMessage() {}
 
 func (x *ShutdownResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[43]
+	mi := &file_tfparser_v1_system_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3106,7 +3187,7 @@ func (x *ShutdownResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShutdownResponse.ProtoReflect.Descriptor instead.
 func (*ShutdownResponse) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{43}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{45}
 }
 
 type ShowWindowRequest struct {
@@ -3118,7 +3199,7 @@ type ShowWindowRequest struct {
 
 func (x *ShowWindowRequest) Reset() {
 	*x = ShowWindowRequest{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[44]
+	mi := &file_tfparser_v1_system_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3130,7 +3211,7 @@ func (x *ShowWindowRequest) String() string {
 func (*ShowWindowRequest) ProtoMessage() {}
 
 func (x *ShowWindowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[44]
+	mi := &file_tfparser_v1_system_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3143,7 +3224,7 @@ func (x *ShowWindowRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShowWindowRequest.ProtoReflect.Descriptor instead.
 func (*ShowWindowRequest) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{44}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *ShowWindowRequest) GetOpen() *OpenTarget {
@@ -3161,7 +3242,7 @@ type ShowWindowResponse struct {
 
 func (x *ShowWindowResponse) Reset() {
 	*x = ShowWindowResponse{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[45]
+	mi := &file_tfparser_v1_system_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3173,7 +3254,7 @@ func (x *ShowWindowResponse) String() string {
 func (*ShowWindowResponse) ProtoMessage() {}
 
 func (x *ShowWindowResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[45]
+	mi := &file_tfparser_v1_system_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3186,7 +3267,7 @@ func (x *ShowWindowResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShowWindowResponse.ProtoReflect.Descriptor instead.
 func (*ShowWindowResponse) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{45}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{47}
 }
 
 type ReportErrorRequest struct {
@@ -3206,7 +3287,7 @@ type ReportErrorRequest struct {
 
 func (x *ReportErrorRequest) Reset() {
 	*x = ReportErrorRequest{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[46]
+	mi := &file_tfparser_v1_system_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3218,7 +3299,7 @@ func (x *ReportErrorRequest) String() string {
 func (*ReportErrorRequest) ProtoMessage() {}
 
 func (x *ReportErrorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[46]
+	mi := &file_tfparser_v1_system_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3231,7 +3312,7 @@ func (x *ReportErrorRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportErrorRequest.ProtoReflect.Descriptor instead.
 func (*ReportErrorRequest) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{46}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *ReportErrorRequest) GetComponent() string {
@@ -3277,7 +3358,7 @@ type ReportErrorResponse struct {
 
 func (x *ReportErrorResponse) Reset() {
 	*x = ReportErrorResponse{}
-	mi := &file_tfparser_v1_system_proto_msgTypes[47]
+	mi := &file_tfparser_v1_system_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3289,7 +3370,7 @@ func (x *ReportErrorResponse) String() string {
 func (*ReportErrorResponse) ProtoMessage() {}
 
 func (x *ReportErrorResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_system_proto_msgTypes[47]
+	mi := &file_tfparser_v1_system_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3302,7 +3383,7 @@ func (x *ReportErrorResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportErrorResponse.ProtoReflect.Descriptor instead.
 func (*ReportErrorResponse) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{47}
+	return file_tfparser_v1_system_proto_rawDescGZIP(), []int{49}
 }
 
 var File_tfparser_v1_system_proto protoreflect.FileDescriptor
@@ -3341,14 +3422,17 @@ const file_tfparser_v1_system_proto_rawDesc = "" +
 	"\x10STATE_UP_TO_DATE\x10\x01\x12\x13\n" +
 	"\x0fSTATE_AVAILABLE\x10\x02\x12\x15\n" +
 	"\x11STATE_DOWNLOADING\x10\x03\x12\x14\n" +
-	"\x10STATE_INSTALLING\x10\x04\"\x17\n" +
+	"\x10STATE_INSTALLING\x10\x04\"\x18\n" +
+	"\x16CheckForMatchesRequest\"\x19\n" +
+	"\x17CheckForMatchesResponse\"\x17\n" +
 	"\x15CheckForUpdateRequest\"K\n" +
 	"\x16CheckForUpdateResponse\x121\n" +
 	"\x06update\x18\x01 \x01(\v2\x19.tfparser.v1.UpdateStatusR\x06update\"\x16\n" +
 	"\x14InstallUpdateRequest\"\x17\n" +
-	"\x15InstallUpdateResponse\"J\n" +
+	"\x15InstallUpdateResponse\"d\n" +
 	"\x12SteamHistoryStatus\x124\n" +
-	"\areached\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\areached\"\xca\x03\n" +
+	"\areached\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\areached\x12\x18\n" +
+	"\apercent\x18\x02 \x01(\x05R\apercent\"\xca\x03\n" +
 	"\x0fDownloadsStatus\x12\x16\n" +
 	"\x06failed\x18\x01 \x01(\x05R\x06failed\x126\n" +
 	"\x18waiting_for_cs2_to_close\x18\x02 \x01(\bR\x14waitingForCs2ToClose\x12'\n" +
@@ -3544,8 +3628,7 @@ const file_tfparser_v1_system_proto_rawDesc = "" +
 	"\x16SETTINGS_SECTION_STEAM\x10\x01\x12\x1a\n" +
 	"\x16SETTINGS_SECTION_DEMOS\x10\x02\x12\x1b\n" +
 	"\x17SETTINGS_SECTION_BACKUP\x10\x03\x12\x1a\n" +
-	"\x16SETTINGS_SECTION_ABOUT\x10\x042\xad\n" +
-	"\n" +
+	"\x16SETTINGS_SECTION_ABOUT\x10\x042\x8b\v\n" +
 	"\rSystemService\x12J\n" +
 	"\tGetStatus\x12\x1d.tfparser.v1.GetStatusRequest\x1a\x1e.tfparser.v1.GetStatusResponse\x12P\n" +
 	"\vGetSettings\x12\x1f.tfparser.v1.GetSettingsRequest\x1a .tfparser.v1.GetSettingsResponse\x12Y\n" +
@@ -3560,7 +3643,8 @@ const file_tfparser_v1_system_proto_rawDesc = "" +
 	"\bShutdown\x12\x1c.tfparser.v1.ShutdownRequest\x1a\x1d.tfparser.v1.ShutdownResponse\x12P\n" +
 	"\vReportError\x12\x1f.tfparser.v1.ReportErrorRequest\x1a .tfparser.v1.ReportErrorResponse\x12M\n" +
 	"\n" +
-	"ShowWindow\x12\x1e.tfparser.v1.ShowWindowRequest\x1a\x1f.tfparser.v1.ShowWindowResponse\x12Y\n" +
+	"ShowWindow\x12\x1e.tfparser.v1.ShowWindowRequest\x1a\x1f.tfparser.v1.ShowWindowResponse\x12\\\n" +
+	"\x0fCheckForMatches\x12#.tfparser.v1.CheckForMatchesRequest\x1a$.tfparser.v1.CheckForMatchesResponse\x12Y\n" +
 	"\x0eCheckForUpdate\x12\".tfparser.v1.CheckForUpdateRequest\x1a#.tfparser.v1.CheckForUpdateResponse\x12V\n" +
 	"\rInstallUpdate\x12!.tfparser.v1.InstallUpdateRequest\x1a\".tfparser.v1.InstallUpdateResponseB\xa1\x01\n" +
 	"\x0fcom.tfparser.v1B\vSystemProtoP\x01Z4topfrag.org/tfparser/core/gen/tfparser/v1;tfparserv1\xa2\x02\x03TXX\xaa\x02\vTfparser.V1\xca\x02\vTfparser\\V1\xe2\x02\x17Tfparser\\V1\\GPBMetadata\xea\x02\fTfparser::V1b\x06proto3"
@@ -3578,7 +3662,7 @@ func file_tfparser_v1_system_proto_rawDescGZIP() []byte {
 }
 
 var file_tfparser_v1_system_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
-var file_tfparser_v1_system_proto_msgTypes = make([]protoimpl.MessageInfo, 48)
+var file_tfparser_v1_system_proto_msgTypes = make([]protoimpl.MessageInfo, 50)
 var file_tfparser_v1_system_proto_goTypes = []any{
 	(ParsePause)(0),                      // 0: tfparser.v1.ParsePause
 	(SettingsSection)(0),                 // 1: tfparser.v1.SettingsSection
@@ -3590,129 +3674,133 @@ var file_tfparser_v1_system_proto_goTypes = []any{
 	(*GetStatusRequest)(nil),             // 7: tfparser.v1.GetStatusRequest
 	(*GetStatusResponse)(nil),            // 8: tfparser.v1.GetStatusResponse
 	(*UpdateStatus)(nil),                 // 9: tfparser.v1.UpdateStatus
-	(*CheckForUpdateRequest)(nil),        // 10: tfparser.v1.CheckForUpdateRequest
-	(*CheckForUpdateResponse)(nil),       // 11: tfparser.v1.CheckForUpdateResponse
-	(*InstallUpdateRequest)(nil),         // 12: tfparser.v1.InstallUpdateRequest
-	(*InstallUpdateResponse)(nil),        // 13: tfparser.v1.InstallUpdateResponse
-	(*SteamHistoryStatus)(nil),           // 14: tfparser.v1.SteamHistoryStatus
-	(*DownloadsStatus)(nil),              // 15: tfparser.v1.DownloadsStatus
-	(*GameStatus)(nil),                   // 16: tfparser.v1.GameStatus
-	(*GameIntegration)(nil),              // 17: tfparser.v1.GameIntegration
-	(*SteamConnection)(nil),              // 18: tfparser.v1.SteamConnection
-	(*Settings)(nil),                     // 19: tfparser.v1.Settings
-	(*NotificationSettings)(nil),         // 20: tfparser.v1.NotificationSettings
-	(*BackupSettings)(nil),               // 21: tfparser.v1.BackupSettings
-	(*BypassGamePauseRequest)(nil),       // 22: tfparser.v1.BypassGamePauseRequest
-	(*BypassGamePauseResponse)(nil),      // 23: tfparser.v1.BypassGamePauseResponse
-	(*GetSettingsRequest)(nil),           // 24: tfparser.v1.GetSettingsRequest
-	(*GetSettingsResponse)(nil),          // 25: tfparser.v1.GetSettingsResponse
-	(*UpdateSettingsRequest)(nil),        // 26: tfparser.v1.UpdateSettingsRequest
-	(*UpdateSettingsResponse)(nil),       // 27: tfparser.v1.UpdateSettingsResponse
-	(*PauseBackgroundWorkRequest)(nil),   // 28: tfparser.v1.PauseBackgroundWorkRequest
-	(*PauseBackgroundWorkResponse)(nil),  // 29: tfparser.v1.PauseBackgroundWorkResponse
-	(*ResumeBackgroundWorkRequest)(nil),  // 30: tfparser.v1.ResumeBackgroundWorkRequest
-	(*ResumeBackgroundWorkResponse)(nil), // 31: tfparser.v1.ResumeBackgroundWorkResponse
-	(*WatchEventsRequest)(nil),           // 32: tfparser.v1.WatchEventsRequest
-	(*WatchEventsResponse)(nil),          // 33: tfparser.v1.WatchEventsResponse
-	(*ShowWindow)(nil),                   // 34: tfparser.v1.ShowWindow
-	(*OpenTarget)(nil),                   // 35: tfparser.v1.OpenTarget
-	(*Quitting)(nil),                     // 36: tfparser.v1.Quitting
-	(*JobProgress)(nil),                  // 37: tfparser.v1.JobProgress
-	(*MatchChanged)(nil),                 // 38: tfparser.v1.MatchChanged
-	(*StatsChanged)(nil),                 // 39: tfparser.v1.StatsChanged
-	(*PlayerChanged)(nil),                // 40: tfparser.v1.PlayerChanged
-	(*Notification)(nil),                 // 41: tfparser.v1.Notification
-	(*Backup)(nil),                       // 42: tfparser.v1.Backup
-	(*ListBackupsRequest)(nil),           // 43: tfparser.v1.ListBackupsRequest
-	(*ListBackupsResponse)(nil),          // 44: tfparser.v1.ListBackupsResponse
-	(*CreateBackupRequest)(nil),          // 45: tfparser.v1.CreateBackupRequest
-	(*CreateBackupResponse)(nil),         // 46: tfparser.v1.CreateBackupResponse
-	(*RestoreBackupRequest)(nil),         // 47: tfparser.v1.RestoreBackupRequest
-	(*RestoreBackupResponse)(nil),        // 48: tfparser.v1.RestoreBackupResponse
-	(*ShutdownRequest)(nil),              // 49: tfparser.v1.ShutdownRequest
-	(*ShutdownResponse)(nil),             // 50: tfparser.v1.ShutdownResponse
-	(*ShowWindowRequest)(nil),            // 51: tfparser.v1.ShowWindowRequest
-	(*ShowWindowResponse)(nil),           // 52: tfparser.v1.ShowWindowResponse
-	(*ReportErrorRequest)(nil),           // 53: tfparser.v1.ReportErrorRequest
-	(*ReportErrorResponse)(nil),          // 54: tfparser.v1.ReportErrorResponse
-	(*timestamppb.Timestamp)(nil),        // 55: google.protobuf.Timestamp
-	(*fieldmaskpb.FieldMask)(nil),        // 56: google.protobuf.FieldMask
+	(*CheckForMatchesRequest)(nil),       // 10: tfparser.v1.CheckForMatchesRequest
+	(*CheckForMatchesResponse)(nil),      // 11: tfparser.v1.CheckForMatchesResponse
+	(*CheckForUpdateRequest)(nil),        // 12: tfparser.v1.CheckForUpdateRequest
+	(*CheckForUpdateResponse)(nil),       // 13: tfparser.v1.CheckForUpdateResponse
+	(*InstallUpdateRequest)(nil),         // 14: tfparser.v1.InstallUpdateRequest
+	(*InstallUpdateResponse)(nil),        // 15: tfparser.v1.InstallUpdateResponse
+	(*SteamHistoryStatus)(nil),           // 16: tfparser.v1.SteamHistoryStatus
+	(*DownloadsStatus)(nil),              // 17: tfparser.v1.DownloadsStatus
+	(*GameStatus)(nil),                   // 18: tfparser.v1.GameStatus
+	(*GameIntegration)(nil),              // 19: tfparser.v1.GameIntegration
+	(*SteamConnection)(nil),              // 20: tfparser.v1.SteamConnection
+	(*Settings)(nil),                     // 21: tfparser.v1.Settings
+	(*NotificationSettings)(nil),         // 22: tfparser.v1.NotificationSettings
+	(*BackupSettings)(nil),               // 23: tfparser.v1.BackupSettings
+	(*BypassGamePauseRequest)(nil),       // 24: tfparser.v1.BypassGamePauseRequest
+	(*BypassGamePauseResponse)(nil),      // 25: tfparser.v1.BypassGamePauseResponse
+	(*GetSettingsRequest)(nil),           // 26: tfparser.v1.GetSettingsRequest
+	(*GetSettingsResponse)(nil),          // 27: tfparser.v1.GetSettingsResponse
+	(*UpdateSettingsRequest)(nil),        // 28: tfparser.v1.UpdateSettingsRequest
+	(*UpdateSettingsResponse)(nil),       // 29: tfparser.v1.UpdateSettingsResponse
+	(*PauseBackgroundWorkRequest)(nil),   // 30: tfparser.v1.PauseBackgroundWorkRequest
+	(*PauseBackgroundWorkResponse)(nil),  // 31: tfparser.v1.PauseBackgroundWorkResponse
+	(*ResumeBackgroundWorkRequest)(nil),  // 32: tfparser.v1.ResumeBackgroundWorkRequest
+	(*ResumeBackgroundWorkResponse)(nil), // 33: tfparser.v1.ResumeBackgroundWorkResponse
+	(*WatchEventsRequest)(nil),           // 34: tfparser.v1.WatchEventsRequest
+	(*WatchEventsResponse)(nil),          // 35: tfparser.v1.WatchEventsResponse
+	(*ShowWindow)(nil),                   // 36: tfparser.v1.ShowWindow
+	(*OpenTarget)(nil),                   // 37: tfparser.v1.OpenTarget
+	(*Quitting)(nil),                     // 38: tfparser.v1.Quitting
+	(*JobProgress)(nil),                  // 39: tfparser.v1.JobProgress
+	(*MatchChanged)(nil),                 // 40: tfparser.v1.MatchChanged
+	(*StatsChanged)(nil),                 // 41: tfparser.v1.StatsChanged
+	(*PlayerChanged)(nil),                // 42: tfparser.v1.PlayerChanged
+	(*Notification)(nil),                 // 43: tfparser.v1.Notification
+	(*Backup)(nil),                       // 44: tfparser.v1.Backup
+	(*ListBackupsRequest)(nil),           // 45: tfparser.v1.ListBackupsRequest
+	(*ListBackupsResponse)(nil),          // 46: tfparser.v1.ListBackupsResponse
+	(*CreateBackupRequest)(nil),          // 47: tfparser.v1.CreateBackupRequest
+	(*CreateBackupResponse)(nil),         // 48: tfparser.v1.CreateBackupResponse
+	(*RestoreBackupRequest)(nil),         // 49: tfparser.v1.RestoreBackupRequest
+	(*RestoreBackupResponse)(nil),        // 50: tfparser.v1.RestoreBackupResponse
+	(*ShutdownRequest)(nil),              // 51: tfparser.v1.ShutdownRequest
+	(*ShutdownResponse)(nil),             // 52: tfparser.v1.ShutdownResponse
+	(*ShowWindowRequest)(nil),            // 53: tfparser.v1.ShowWindowRequest
+	(*ShowWindowResponse)(nil),           // 54: tfparser.v1.ShowWindowResponse
+	(*ReportErrorRequest)(nil),           // 55: tfparser.v1.ReportErrorRequest
+	(*ReportErrorResponse)(nil),          // 56: tfparser.v1.ReportErrorResponse
+	(*timestamppb.Timestamp)(nil),        // 57: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),        // 58: google.protobuf.FieldMask
 }
 var file_tfparser_v1_system_proto_depIdxs = []int32{
-	18, // 0: tfparser.v1.GetStatusResponse.steam:type_name -> tfparser.v1.SteamConnection
-	55, // 1: tfparser.v1.GetStatusResponse.paused_until:type_name -> google.protobuf.Timestamp
-	16, // 2: tfparser.v1.GetStatusResponse.game:type_name -> tfparser.v1.GameStatus
-	15, // 3: tfparser.v1.GetStatusResponse.downloads:type_name -> tfparser.v1.DownloadsStatus
-	14, // 4: tfparser.v1.GetStatusResponse.steam_history:type_name -> tfparser.v1.SteamHistoryStatus
+	20, // 0: tfparser.v1.GetStatusResponse.steam:type_name -> tfparser.v1.SteamConnection
+	57, // 1: tfparser.v1.GetStatusResponse.paused_until:type_name -> google.protobuf.Timestamp
+	18, // 2: tfparser.v1.GetStatusResponse.game:type_name -> tfparser.v1.GameStatus
+	17, // 3: tfparser.v1.GetStatusResponse.downloads:type_name -> tfparser.v1.DownloadsStatus
+	16, // 4: tfparser.v1.GetStatusResponse.steam_history:type_name -> tfparser.v1.SteamHistoryStatus
 	9,  // 5: tfparser.v1.GetStatusResponse.update:type_name -> tfparser.v1.UpdateStatus
 	2,  // 6: tfparser.v1.UpdateStatus.state:type_name -> tfparser.v1.UpdateStatus.State
-	55, // 7: tfparser.v1.UpdateStatus.last_checked:type_name -> google.protobuf.Timestamp
+	57, // 7: tfparser.v1.UpdateStatus.last_checked:type_name -> google.protobuf.Timestamp
 	9,  // 8: tfparser.v1.CheckForUpdateResponse.update:type_name -> tfparser.v1.UpdateStatus
-	55, // 9: tfparser.v1.SteamHistoryStatus.reached:type_name -> google.protobuf.Timestamp
-	55, // 10: tfparser.v1.DownloadsStatus.last_checked:type_name -> google.protobuf.Timestamp
+	57, // 9: tfparser.v1.SteamHistoryStatus.reached:type_name -> google.protobuf.Timestamp
+	57, // 10: tfparser.v1.DownloadsStatus.last_checked:type_name -> google.protobuf.Timestamp
 	0,  // 11: tfparser.v1.GameStatus.parse_pause:type_name -> tfparser.v1.ParsePause
-	17, // 12: tfparser.v1.GameStatus.integration:type_name -> tfparser.v1.GameIntegration
+	19, // 12: tfparser.v1.GameStatus.integration:type_name -> tfparser.v1.GameIntegration
 	3,  // 13: tfparser.v1.GameIntegration.state:type_name -> tfparser.v1.GameIntegration.State
 	4,  // 14: tfparser.v1.SteamConnection.state:type_name -> tfparser.v1.SteamConnection.State
-	55, // 15: tfparser.v1.SteamConnection.since:type_name -> google.protobuf.Timestamp
-	20, // 16: tfparser.v1.Settings.notifications:type_name -> tfparser.v1.NotificationSettings
-	21, // 17: tfparser.v1.Settings.backup:type_name -> tfparser.v1.BackupSettings
-	19, // 18: tfparser.v1.GetSettingsResponse.settings:type_name -> tfparser.v1.Settings
-	19, // 19: tfparser.v1.UpdateSettingsRequest.settings:type_name -> tfparser.v1.Settings
-	56, // 20: tfparser.v1.UpdateSettingsRequest.update_mask:type_name -> google.protobuf.FieldMask
-	19, // 21: tfparser.v1.UpdateSettingsResponse.settings:type_name -> tfparser.v1.Settings
-	55, // 22: tfparser.v1.PauseBackgroundWorkRequest.resume_at:type_name -> google.protobuf.Timestamp
-	55, // 23: tfparser.v1.WatchEventsResponse.time:type_name -> google.protobuf.Timestamp
-	37, // 24: tfparser.v1.WatchEventsResponse.job_progress:type_name -> tfparser.v1.JobProgress
-	38, // 25: tfparser.v1.WatchEventsResponse.match_changed:type_name -> tfparser.v1.MatchChanged
-	40, // 26: tfparser.v1.WatchEventsResponse.player_changed:type_name -> tfparser.v1.PlayerChanged
+	57, // 15: tfparser.v1.SteamConnection.since:type_name -> google.protobuf.Timestamp
+	22, // 16: tfparser.v1.Settings.notifications:type_name -> tfparser.v1.NotificationSettings
+	23, // 17: tfparser.v1.Settings.backup:type_name -> tfparser.v1.BackupSettings
+	21, // 18: tfparser.v1.GetSettingsResponse.settings:type_name -> tfparser.v1.Settings
+	21, // 19: tfparser.v1.UpdateSettingsRequest.settings:type_name -> tfparser.v1.Settings
+	58, // 20: tfparser.v1.UpdateSettingsRequest.update_mask:type_name -> google.protobuf.FieldMask
+	21, // 21: tfparser.v1.UpdateSettingsResponse.settings:type_name -> tfparser.v1.Settings
+	57, // 22: tfparser.v1.PauseBackgroundWorkRequest.resume_at:type_name -> google.protobuf.Timestamp
+	57, // 23: tfparser.v1.WatchEventsResponse.time:type_name -> google.protobuf.Timestamp
+	39, // 24: tfparser.v1.WatchEventsResponse.job_progress:type_name -> tfparser.v1.JobProgress
+	40, // 25: tfparser.v1.WatchEventsResponse.match_changed:type_name -> tfparser.v1.MatchChanged
+	42, // 26: tfparser.v1.WatchEventsResponse.player_changed:type_name -> tfparser.v1.PlayerChanged
 	8,  // 27: tfparser.v1.WatchEventsResponse.status_changed:type_name -> tfparser.v1.GetStatusResponse
-	41, // 28: tfparser.v1.WatchEventsResponse.notification:type_name -> tfparser.v1.Notification
-	34, // 29: tfparser.v1.WatchEventsResponse.show_window:type_name -> tfparser.v1.ShowWindow
-	36, // 30: tfparser.v1.WatchEventsResponse.quitting:type_name -> tfparser.v1.Quitting
-	39, // 31: tfparser.v1.WatchEventsResponse.stats_changed:type_name -> tfparser.v1.StatsChanged
-	35, // 32: tfparser.v1.ShowWindow.open:type_name -> tfparser.v1.OpenTarget
+	43, // 28: tfparser.v1.WatchEventsResponse.notification:type_name -> tfparser.v1.Notification
+	36, // 29: tfparser.v1.WatchEventsResponse.show_window:type_name -> tfparser.v1.ShowWindow
+	38, // 30: tfparser.v1.WatchEventsResponse.quitting:type_name -> tfparser.v1.Quitting
+	41, // 31: tfparser.v1.WatchEventsResponse.stats_changed:type_name -> tfparser.v1.StatsChanged
+	37, // 32: tfparser.v1.ShowWindow.open:type_name -> tfparser.v1.OpenTarget
 	1,  // 33: tfparser.v1.OpenTarget.settings_section:type_name -> tfparser.v1.SettingsSection
 	5,  // 34: tfparser.v1.JobProgress.kind:type_name -> tfparser.v1.JobProgress.Kind
 	6,  // 35: tfparser.v1.Notification.kind:type_name -> tfparser.v1.Notification.Kind
 	1,  // 36: tfparser.v1.Notification.settings_section:type_name -> tfparser.v1.SettingsSection
-	55, // 37: tfparser.v1.Backup.created_at:type_name -> google.protobuf.Timestamp
-	42, // 38: tfparser.v1.ListBackupsResponse.backups:type_name -> tfparser.v1.Backup
-	42, // 39: tfparser.v1.CreateBackupResponse.backup:type_name -> tfparser.v1.Backup
-	42, // 40: tfparser.v1.RestoreBackupResponse.previous:type_name -> tfparser.v1.Backup
-	35, // 41: tfparser.v1.ShowWindowRequest.open:type_name -> tfparser.v1.OpenTarget
+	57, // 37: tfparser.v1.Backup.created_at:type_name -> google.protobuf.Timestamp
+	44, // 38: tfparser.v1.ListBackupsResponse.backups:type_name -> tfparser.v1.Backup
+	44, // 39: tfparser.v1.CreateBackupResponse.backup:type_name -> tfparser.v1.Backup
+	44, // 40: tfparser.v1.RestoreBackupResponse.previous:type_name -> tfparser.v1.Backup
+	37, // 41: tfparser.v1.ShowWindowRequest.open:type_name -> tfparser.v1.OpenTarget
 	7,  // 42: tfparser.v1.SystemService.GetStatus:input_type -> tfparser.v1.GetStatusRequest
-	24, // 43: tfparser.v1.SystemService.GetSettings:input_type -> tfparser.v1.GetSettingsRequest
-	26, // 44: tfparser.v1.SystemService.UpdateSettings:input_type -> tfparser.v1.UpdateSettingsRequest
-	28, // 45: tfparser.v1.SystemService.PauseBackgroundWork:input_type -> tfparser.v1.PauseBackgroundWorkRequest
-	22, // 46: tfparser.v1.SystemService.BypassGamePause:input_type -> tfparser.v1.BypassGamePauseRequest
-	30, // 47: tfparser.v1.SystemService.ResumeBackgroundWork:input_type -> tfparser.v1.ResumeBackgroundWorkRequest
-	32, // 48: tfparser.v1.SystemService.WatchEvents:input_type -> tfparser.v1.WatchEventsRequest
-	43, // 49: tfparser.v1.SystemService.ListBackups:input_type -> tfparser.v1.ListBackupsRequest
-	45, // 50: tfparser.v1.SystemService.CreateBackup:input_type -> tfparser.v1.CreateBackupRequest
-	47, // 51: tfparser.v1.SystemService.RestoreBackup:input_type -> tfparser.v1.RestoreBackupRequest
-	49, // 52: tfparser.v1.SystemService.Shutdown:input_type -> tfparser.v1.ShutdownRequest
-	53, // 53: tfparser.v1.SystemService.ReportError:input_type -> tfparser.v1.ReportErrorRequest
-	51, // 54: tfparser.v1.SystemService.ShowWindow:input_type -> tfparser.v1.ShowWindowRequest
-	10, // 55: tfparser.v1.SystemService.CheckForUpdate:input_type -> tfparser.v1.CheckForUpdateRequest
-	12, // 56: tfparser.v1.SystemService.InstallUpdate:input_type -> tfparser.v1.InstallUpdateRequest
-	8,  // 57: tfparser.v1.SystemService.GetStatus:output_type -> tfparser.v1.GetStatusResponse
-	25, // 58: tfparser.v1.SystemService.GetSettings:output_type -> tfparser.v1.GetSettingsResponse
-	27, // 59: tfparser.v1.SystemService.UpdateSettings:output_type -> tfparser.v1.UpdateSettingsResponse
-	29, // 60: tfparser.v1.SystemService.PauseBackgroundWork:output_type -> tfparser.v1.PauseBackgroundWorkResponse
-	23, // 61: tfparser.v1.SystemService.BypassGamePause:output_type -> tfparser.v1.BypassGamePauseResponse
-	31, // 62: tfparser.v1.SystemService.ResumeBackgroundWork:output_type -> tfparser.v1.ResumeBackgroundWorkResponse
-	33, // 63: tfparser.v1.SystemService.WatchEvents:output_type -> tfparser.v1.WatchEventsResponse
-	44, // 64: tfparser.v1.SystemService.ListBackups:output_type -> tfparser.v1.ListBackupsResponse
-	46, // 65: tfparser.v1.SystemService.CreateBackup:output_type -> tfparser.v1.CreateBackupResponse
-	48, // 66: tfparser.v1.SystemService.RestoreBackup:output_type -> tfparser.v1.RestoreBackupResponse
-	50, // 67: tfparser.v1.SystemService.Shutdown:output_type -> tfparser.v1.ShutdownResponse
-	54, // 68: tfparser.v1.SystemService.ReportError:output_type -> tfparser.v1.ReportErrorResponse
-	52, // 69: tfparser.v1.SystemService.ShowWindow:output_type -> tfparser.v1.ShowWindowResponse
-	11, // 70: tfparser.v1.SystemService.CheckForUpdate:output_type -> tfparser.v1.CheckForUpdateResponse
-	13, // 71: tfparser.v1.SystemService.InstallUpdate:output_type -> tfparser.v1.InstallUpdateResponse
-	57, // [57:72] is the sub-list for method output_type
-	42, // [42:57] is the sub-list for method input_type
+	26, // 43: tfparser.v1.SystemService.GetSettings:input_type -> tfparser.v1.GetSettingsRequest
+	28, // 44: tfparser.v1.SystemService.UpdateSettings:input_type -> tfparser.v1.UpdateSettingsRequest
+	30, // 45: tfparser.v1.SystemService.PauseBackgroundWork:input_type -> tfparser.v1.PauseBackgroundWorkRequest
+	24, // 46: tfparser.v1.SystemService.BypassGamePause:input_type -> tfparser.v1.BypassGamePauseRequest
+	32, // 47: tfparser.v1.SystemService.ResumeBackgroundWork:input_type -> tfparser.v1.ResumeBackgroundWorkRequest
+	34, // 48: tfparser.v1.SystemService.WatchEvents:input_type -> tfparser.v1.WatchEventsRequest
+	45, // 49: tfparser.v1.SystemService.ListBackups:input_type -> tfparser.v1.ListBackupsRequest
+	47, // 50: tfparser.v1.SystemService.CreateBackup:input_type -> tfparser.v1.CreateBackupRequest
+	49, // 51: tfparser.v1.SystemService.RestoreBackup:input_type -> tfparser.v1.RestoreBackupRequest
+	51, // 52: tfparser.v1.SystemService.Shutdown:input_type -> tfparser.v1.ShutdownRequest
+	55, // 53: tfparser.v1.SystemService.ReportError:input_type -> tfparser.v1.ReportErrorRequest
+	53, // 54: tfparser.v1.SystemService.ShowWindow:input_type -> tfparser.v1.ShowWindowRequest
+	10, // 55: tfparser.v1.SystemService.CheckForMatches:input_type -> tfparser.v1.CheckForMatchesRequest
+	12, // 56: tfparser.v1.SystemService.CheckForUpdate:input_type -> tfparser.v1.CheckForUpdateRequest
+	14, // 57: tfparser.v1.SystemService.InstallUpdate:input_type -> tfparser.v1.InstallUpdateRequest
+	8,  // 58: tfparser.v1.SystemService.GetStatus:output_type -> tfparser.v1.GetStatusResponse
+	27, // 59: tfparser.v1.SystemService.GetSettings:output_type -> tfparser.v1.GetSettingsResponse
+	29, // 60: tfparser.v1.SystemService.UpdateSettings:output_type -> tfparser.v1.UpdateSettingsResponse
+	31, // 61: tfparser.v1.SystemService.PauseBackgroundWork:output_type -> tfparser.v1.PauseBackgroundWorkResponse
+	25, // 62: tfparser.v1.SystemService.BypassGamePause:output_type -> tfparser.v1.BypassGamePauseResponse
+	33, // 63: tfparser.v1.SystemService.ResumeBackgroundWork:output_type -> tfparser.v1.ResumeBackgroundWorkResponse
+	35, // 64: tfparser.v1.SystemService.WatchEvents:output_type -> tfparser.v1.WatchEventsResponse
+	46, // 65: tfparser.v1.SystemService.ListBackups:output_type -> tfparser.v1.ListBackupsResponse
+	48, // 66: tfparser.v1.SystemService.CreateBackup:output_type -> tfparser.v1.CreateBackupResponse
+	50, // 67: tfparser.v1.SystemService.RestoreBackup:output_type -> tfparser.v1.RestoreBackupResponse
+	52, // 68: tfparser.v1.SystemService.Shutdown:output_type -> tfparser.v1.ShutdownResponse
+	56, // 69: tfparser.v1.SystemService.ReportError:output_type -> tfparser.v1.ReportErrorResponse
+	54, // 70: tfparser.v1.SystemService.ShowWindow:output_type -> tfparser.v1.ShowWindowResponse
+	11, // 71: tfparser.v1.SystemService.CheckForMatches:output_type -> tfparser.v1.CheckForMatchesResponse
+	13, // 72: tfparser.v1.SystemService.CheckForUpdate:output_type -> tfparser.v1.CheckForUpdateResponse
+	15, // 73: tfparser.v1.SystemService.InstallUpdate:output_type -> tfparser.v1.InstallUpdateResponse
+	58, // [58:74] is the sub-list for method output_type
+	42, // [42:58] is the sub-list for method input_type
 	42, // [42:42] is the sub-list for extension type_name
 	42, // [42:42] is the sub-list for extension extendee
 	0,  // [0:42] is the sub-list for field type_name
@@ -3723,8 +3811,8 @@ func file_tfparser_v1_system_proto_init() {
 	if File_tfparser_v1_system_proto != nil {
 		return
 	}
-	file_tfparser_v1_system_proto_msgTypes[8].OneofWrappers = []any{}
-	file_tfparser_v1_system_proto_msgTypes[26].OneofWrappers = []any{
+	file_tfparser_v1_system_proto_msgTypes[10].OneofWrappers = []any{}
+	file_tfparser_v1_system_proto_msgTypes[28].OneofWrappers = []any{
 		(*WatchEventsResponse_JobProgress)(nil),
 		(*WatchEventsResponse_MatchChanged)(nil),
 		(*WatchEventsResponse_PlayerChanged)(nil),
@@ -3734,17 +3822,17 @@ func file_tfparser_v1_system_proto_init() {
 		(*WatchEventsResponse_Quitting)(nil),
 		(*WatchEventsResponse_StatsChanged)(nil),
 	}
-	file_tfparser_v1_system_proto_msgTypes[28].OneofWrappers = []any{
+	file_tfparser_v1_system_proto_msgTypes[30].OneofWrappers = []any{
 		(*OpenTarget_MatchId)(nil),
 		(*OpenTarget_SteamId)(nil),
 		(*OpenTarget_SettingsSection)(nil),
 	}
-	file_tfparser_v1_system_proto_msgTypes[34].OneofWrappers = []any{
+	file_tfparser_v1_system_proto_msgTypes[36].OneofWrappers = []any{
 		(*Notification_MatchId)(nil),
 		(*Notification_SteamId)(nil),
 		(*Notification_SettingsSection)(nil),
 	}
-	file_tfparser_v1_system_proto_msgTypes[40].OneofWrappers = []any{
+	file_tfparser_v1_system_proto_msgTypes[42].OneofWrappers = []any{
 		(*RestoreBackupRequest_BackupId)(nil),
 		(*RestoreBackupRequest_Path)(nil),
 	}
@@ -3754,7 +3842,7 @@ func file_tfparser_v1_system_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tfparser_v1_system_proto_rawDesc), len(file_tfparser_v1_system_proto_rawDesc)),
 			NumEnums:      7,
-			NumMessages:   48,
+			NumMessages:   50,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

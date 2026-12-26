@@ -26,14 +26,14 @@ pub fn history(h: Option<&pb::SteamHistoryStatus>) -> Option<String> {
     Some(format!("Getting Steam history…{back}"))
 }
 
-/// "Version 0.9.1 available", "Updating… 45%"; None when there's no new version.
+/// "New app version 0.9.1", "Updating the app… 45%"; None when there's no new version.
 pub fn update(u: Option<&pb::UpdateStatus>) -> Option<String> {
     use pb::update_status::State;
     let u = u?;
     match u.state() {
-        State::Available => Some(format!("Version {} available", u.version)),
-        State::Downloading => Some(format!("Updating… {}%", u.percent)),
-        State::Installing => Some("Updating…".into()),
+        State::Available => Some(format!("New app version {}", u.version)),
+        State::Downloading => Some(format!("Updating the app… {}%", u.percent)),
+        State::Installing => Some("Updating the app…".into()),
         State::Unspecified | State::UpToDate => None,
     }
 }
@@ -65,14 +65,14 @@ mod tests {
         assert_eq!(downloads(Some(&d(false, 1, 1, Some(45)))).as_deref(), Some("Downloading demo… 45%"));
         assert_eq!(downloads(Some(&d(true, 2, 3, Some(7)))).as_deref(), Some("Downloading demo 2 of 3… 7%"));
         assert_eq!(history(None), None);
-        assert_eq!(history(Some(&pb::SteamHistoryStatus { reached: None })).as_deref(), Some("Getting Steam history…"));
+        assert_eq!(history(Some(&pb::SteamHistoryStatus::default())).as_deref(), Some("Getting Steam history…"));
         let reached = Some(prost_types::Timestamp { seconds: 1_615_800_000, nanos: 0 }); // mid-March
-        assert_eq!(history(Some(&pb::SteamHistoryStatus { reached })).as_deref(), Some("Getting Steam history… Mar 2021"));
+        assert_eq!(history(Some(&pb::SteamHistoryStatus { reached, percent: 0 })).as_deref(), Some("Getting Steam history… Mar 2021"));
         assert_eq!(last_checked(Some(&d(false, 0, 0, None))), None);
         let u = |state: pb::update_status::State| pb::UpdateStatus { state: state as i32, version: "0.9.1".into(), percent: 45, ..Default::default() };
         assert_eq!(update(None), None);
         assert_eq!(update(Some(&u(pb::update_status::State::UpToDate))), None);
-        assert_eq!(update(Some(&u(pb::update_status::State::Available))).as_deref(), Some("Version 0.9.1 available"));
-        assert_eq!(update(Some(&u(pb::update_status::State::Downloading))).as_deref(), Some("Updating… 45%"));
+        assert_eq!(update(Some(&u(pb::update_status::State::Available))).as_deref(), Some("New app version 0.9.1"));
+        assert_eq!(update(Some(&u(pb::update_status::State::Downloading))).as_deref(), Some("Updating the app… 45%"));
     }
 }

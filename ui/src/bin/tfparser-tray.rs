@@ -346,7 +346,7 @@ mod windows {
         let mut misses = 0;
         loop {
             let status = system.get_status(pb::GetStatusRequest {}).await;
-            let lib = library.get_library_status(pb::GetLibraryStatusRequest {}).await;
+            let lib = library.get_library_status(pb::GetLibraryStatusRequest::default()).await;
             let state = match (status, lib) {
                 (Ok(s), Ok(l)) => {
                     misses = 0;

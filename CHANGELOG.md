@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.5
+
+- A round's events: open a round in a match and choose Events for everything that happened in it. Kills with how they came about, damage that didn't kill, flashes and who they blinded, and the bomb.
+- Point at a kill in a round to see where the hits landed, how the shooter was moving, and who had blinded the target.
+- Flash assists show the game's own icon in a round's kills.
+- The status at the top is now a set of icons with their progress: demos downloading, demos being parsed, and your Steam history. Click it for the details, your latest downloads, looking for new matches right away, and pausing.
+- A new version of the app gets its own button at the top, which installs it.
+- Settings is now the gear at the top right.
+- In a small window, a long status no longer pushes Settings out of view.
+
 ## 0.9.4
 
 - Compare has a new overview: four cards with the numbers that matter most, on one screen.

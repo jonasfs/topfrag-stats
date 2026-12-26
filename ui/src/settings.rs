@@ -693,10 +693,13 @@ fn licenses_file() -> Option<std::path::PathBuf> {
 /// Development only: another state of the update (TFPARSER_UI_UPDATE=latest, available, downloading,
 /// installing, failed or manual).
 #[cfg(debug_assertions)]
-fn shown_update(mut s: pb::GetStatusResponse) -> pb::GetStatusResponse {
+pub fn shown_update(mut s: pb::GetStatusResponse) -> pb::GetStatusResponse {
     use pb::update_status::State;
     let Ok(state) = std::env::var("TFPARSER_UI_UPDATE") else { return s };
     let at = Some(prost_types::Timestamp { seconds: chrono::Utc::now().timestamp() - 300, nanos: 0 });
+    if let Some(c) = &mut s.steam {
+        c.state = pb::steam_connection::State::Unspecified as i32; // offline has no button
+    }
     s.update = Some(pb::UpdateStatus {
         state: match state.as_str() {
             "latest" => State::UpToDate,

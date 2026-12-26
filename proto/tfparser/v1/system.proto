@@ -31,6 +31,8 @@ service SystemService {
   // Asks the open window to come to the front: TopFrag Stats opened again while its window is open shows
   // that one instead of a second window. Sent to UIs as a ShowWindow event.
   rpc ShowWindow(ShowWindowRequest) returns (ShowWindowResponse);
+  // Looks for new matches to download now; it's also done after each match and every hour.
+  rpc CheckForMatches(CheckForMatchesRequest) returns (CheckForMatchesResponse);
   // Looks for a new version now; the daemon also does daily.
   rpc CheckForUpdate(CheckForUpdateRequest) returns (CheckForUpdateResponse);
   // Downloads the new version, checks it and runs its installer, which closes TopFrag Stats and opens it
@@ -80,6 +82,10 @@ message UpdateStatus {
   string page_url = 8;
 }
 
+message CheckForMatchesRequest {}
+
+message CheckForMatchesResponse {}
+
 message CheckForUpdateRequest {}
 
 message CheckForUpdateResponse {
@@ -93,6 +99,8 @@ message InstallUpdateResponse {}
 message SteamHistoryStatus {
   // How far back it is in the mode being read, to about a month; unset at the start.
   google.protobuf.Timestamp reached = 1;
+  // Roughly how much is done: how long an account's history is isn't known until its end.
+  int32 percent = 2;
 }
 
 // Automatic downloads. The UI shows the hints from these fields.

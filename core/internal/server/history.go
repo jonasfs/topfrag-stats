@@ -24,11 +24,46 @@ var historyTabs = []struct {
 	name string
 	mode tfparserv1.GameMode
 	csgo bool
+	// No match is older: when the mode, or the game, came out.
+	first time.Time
 }{
-	{"matchhistorypremier", tfparserv1.GameMode_GAME_MODE_PREMIER, false},
-	{"matchhistorycompetitivepermap", tfparserv1.GameMode_GAME_MODE_COMPETITIVE, false},
-	{"matchhistorycompetitive", tfparserv1.GameMode_GAME_MODE_COMPETITIVE, true},
-	{"matchhistorywingman", tfparserv1.GameMode_GAME_MODE_WINGMAN, false},
+	{"matchhistorypremier", tfparserv1.GameMode_GAME_MODE_PREMIER, false, cs2Start},
+	{"matchhistorycompetitivepermap", tfparserv1.GameMode_GAME_MODE_COMPETITIVE, false, cs2Start},
+	{"matchhistorycompetitive", tfparserv1.GameMode_GAME_MODE_COMPETITIVE, true, time.Date(2012, 8, 21, 0, 0, 0, 0, time.UTC)},
+	{"matchhistorywingman", tfparserv1.GameMode_GAME_MODE_WINGMAN, false, time.Date(2017, 11, 1, 0, 0, 0, 0, time.UTC)},
+}
+
+// cs2Start is before CS2's release and its Premier season.
+var cs2Start = time.Date(2023, 9, 1, 0, 0, 0, 0, time.UTC)
+
+// historyPercent is about how much of an import is done: the tabs read to the end, and how far back
+// the one being read is, of the way to where it can end. An account that started later ends earlier.
+func historyPercent(tabs []*downloadv1.HistoryTab, done int, tab string, reached, now time.Time) int32 {
+	if len(tabs) == 0 {
+		return 0
+	}
+	part := 0.0
+	for i, t := range tabs {
+		if t.GetName() != tab || i < done || reached.IsZero() {
+			continue
+		}
+		from, to := now, time.Time{}
+		for _, h := range historyTabs {
+			if h.name == tab {
+				to = h.first
+			}
+		}
+		if t.GetFrom() != nil {
+			from = t.GetFrom().AsTime()
+		}
+		if t.GetSince() != nil {
+			to = t.GetSince().AsTime()
+		}
+		if from.After(to) {
+			part = min(max(from.Sub(reached).Hours()/from.Sub(to).Hours(), 0), 1)
+		}
+	}
+	return int32(100 * (float64(min(done, len(tabs))) + part) / float64(len(tabs)))
 }
 
 // CS:GO matchmaking had ended everywhere by then.
@@ -48,6 +83,7 @@ type historyJob struct {
 	cancel  context.CancelFunc // nil when none runs
 	state   tfparserv1.GetSteamHistoryResponse
 	steamID string // whose history it is
+	percent int32  // historyPercent
 }
 
 // autoHistory reads an account's history by itself the first time, once the
@@ -179,7 +215,7 @@ func (s *steamService) historyStatus() *tfparserv1.SteamHistoryStatus {
 	if s.history.cancel == nil {
 		return nil
 	}
-	return &tfparserv1.SteamHistoryStatus{Reached: s.history.state.Reached}
+	return &tfparserv1.SteamHistoryStatus{Reached: s.history.state.Reached, Percent: s.history.percent}
 }
 
 func copyResult(r *tfparserv1.SteamHistoryResult) *tfparserv1.SteamHistoryResult {
@@ -248,7 +284,7 @@ func (s *steamService) startHistory(ctx context.Context, auto bool) error {
 		return nil
 	}
 	run, cancel := context.WithCancel(s.ctx)
-	h.cancel, h.steamID = cancel, steamID
+	h.cancel, h.steamID, h.percent = cancel, steamID, 0
 	h.state.Result, h.state.Failed, h.state.Reached = &tfparserv1.SteamHistoryResult{}, "", nil
 	h.state.Mode = historyTabs[0].mode
 	go func() {
@@ -314,10 +350,18 @@ func (s *steamService) readHistory(ctx context.Context, steamID string, cmd *dow
 		h.mu.Lock()
 		r := h.state.Result
 		r.Matches, r.Added, r.Dated = r.Matches+int32(res.Matches), r.Added+int32(res.Added), r.Dated+int32(res.Dated)
-		// The status shows the month: published when that changes, not with every page.
+		// The status shows the month and the percent: published when they change, not with every page.
 		month := func(t *timestamppb.Timestamp) string { return t.AsTime().Format("2006-01") }
 		moved := month(h.state.Reached) != month(page.GetReached())
 		h.state.Reached = page.GetReached()
+		var reached time.Time
+		if page.GetReached() != nil {
+			reached = page.GetReached().AsTime()
+		}
+		// Never back: a list without dates doesn't undo what's done.
+		if p := max(h.percent, historyPercent(cmd.GetTabs(), done, page.GetTab(), reached, started)); p != h.percent {
+			h.percent, moved = p, true
+		}
 		for _, t := range historyTabs {
 			if t.name == page.GetTab() {
 				h.state.Mode = t.mode

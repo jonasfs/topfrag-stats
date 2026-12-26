@@ -9,7 +9,9 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
+	downloadv1 "topfrag.org/tfparser/core/gen/tfparser/download/v1"
 	tfparserv1 "topfrag.org/tfparser/core/gen/tfparser/v1"
 	"topfrag.org/tfparser/core/gen/tfparser/v1/tfparserv1connect"
 	"topfrag.org/tfparser/core/internal/secrets"
@@ -236,5 +238,28 @@ func TestSteamHistoryByItself(t *testing.T) {
 	time.Sleep(150 * time.Millisecond)
 	if value(historyFinishedKey) != finished || srv.steam.wantsHistory(ctx) {
 		t.Error("a complete history is read again")
+	}
+}
+
+func TestHistoryPercent(t *testing.T) {
+	day := func(y, m int) time.Time { return time.Date(y, time.Month(m), 1, 0, 0, 0, 0, time.UTC) }
+	now := day(2026, 9)
+	tabs := []*downloadv1.HistoryTab{{Name: "matchhistorypremier"}, {Name: "matchhistorywingman", Since: timestamppb.New(day(2026, 7))}}
+	for _, c := range []struct {
+		done    int
+		tab     string
+		reached time.Time
+		want    int32
+	}{
+		{0, "matchhistorypremier", time.Time{}, 0},
+		{0, "matchhistorypremier", day(2025, 3), 25}, // half of Premier's three years
+		{0, "matchhistorypremier", day(2020, 1), 50}, // older than it can be
+		{1, "matchhistorypremier", day(2024, 9), 50}, // it ended early
+		{1, "matchhistorywingman", day(2026, 8), 75}, // only since the last import
+		{2, "matchhistorywingman", day(2026, 7), 100},
+	} {
+		if got := historyPercent(tabs, c.done, c.tab, c.reached, now); got != c.want {
+			t.Errorf("%d done, %s at %v: %d%%, want %d%%", c.done, c.tab, c.reached.Format("2006-01"), got, c.want)
+		}
 	}
 }

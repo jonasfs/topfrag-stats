@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"time"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -83,7 +84,7 @@ func (s *libraryService) RemoveDemoFolder(ctx context.Context, req *connect.Requ
 	return connect.NewResponse(&tfparserv1.RemoveDemoFolderResponse{}), nil
 }
 
-func (s *libraryService) GetLibraryStatus(ctx context.Context, _ *connect.Request[tfparserv1.GetLibraryStatusRequest]) (*connect.Response[tfparserv1.GetLibraryStatusResponse], error) {
+func (s *libraryService) GetLibraryStatus(ctx context.Context, req *connect.Request[tfparserv1.GetLibraryStatusRequest]) (*connect.Response[tfparserv1.GetLibraryStatusResponse], error) {
 	c, err := s.store.LibraryCounts(ctx, version.Parser)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
@@ -93,7 +94,19 @@ func (s *libraryService) GetLibraryStatus(ctx context.Context, _ *connect.Reques
 		SourceMissing: int32(c.SourceMissing), TotalBytes: c.Bytes,
 	}
 	if s.importer != nil {
-		res.Queued = int32(s.importer.Status().Queued)
+		st := s.importer.Status()
+		res.Queued = int32(st.Queued)
+		if st.Queued > 0 {
+			res.ParseDone, res.ParseTotal = int32(st.Done), int32(st.Done+st.Queued)
+		}
+	}
+	latest, err := s.store.LatestDownloads(ctx, int64(req.Msg.GetPerspectiveSteamId()), 3)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	for _, m := range latest {
+		res.Latest = append(res.Latest, &tfparserv1.LatestMatch{MatchId: strconv.FormatInt(m.MatchID, 10), Map: m.Map,
+			OwnScore: m.OwnScore, EnemyScore: m.EnemyScore, DownloadedAt: timestamppb.New(time.UnixMilli(m.AtMs))})
 	}
 	return connect.NewResponse(res), nil
 }

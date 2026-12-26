@@ -4,7 +4,7 @@
 //! Alt+→. Breadcrumbs follow the path from Home; opening a screen from search starts a fresh trail,
 //! without losing where Back goes.
 
-use iced::widget::{button, column, container, row, space, text, text_input, tooltip};
+use iced::widget::{button, column, container, row, space, responsive, text, text_input, tooltip};
 use iced::{Alignment, Element, Length, Task};
 
 use crate::activity;
@@ -14,7 +14,7 @@ use crate::profile::{self, Profile};
 use crate::rpc::pb;
 use crate::settings::{self, Section, Settings};
 use crate::icons::{Icon, icon};
-use crate::style;
+use crate::{status, style};
 
 pub enum Page {
     Profile(Profile),
@@ -64,6 +64,12 @@ pub enum Msg {
     Back,
     Forward,
     Crumb(usize),
+    /// The new version's button: installs it, or opens its page for a copy without the installer.
+    Update,
+    UpdateStarted(client::Result<()>),
+    StatusPanel(status::Msg),
+    /// Something asked for in the status panel was passed on.
+    StatusAsked,
     Search(String),
     Found(String, client::Result<Vec<pb::PlayerSummary>>),
     OpenFound(u64),
@@ -78,6 +84,10 @@ pub enum Msg {
     /// The window was resized: the list may fit more rows.
     Resized,
 }
+
+/// The top bar, and the window width under which its search and buttons get shorter.
+const BAR_H: f32 = 50.0;
+const NARROW: f32 = 1300.0;
 
 /// What the app must do after a navigation update.
 pub enum Outcome {
@@ -105,6 +115,7 @@ pub struct Nav {
     settings: Option<Settings>,
     status: Option<(pb::GetStatusResponse, pb::GetLibraryStatusResponse)>,
     status_pending: bool,
+    status_open: bool,
 }
 
 impl Nav {
@@ -122,8 +133,9 @@ impl Nav {
             settings: None,
             status: None,
             status_pending: false,
+            status_open: cfg!(debug_assertions) && std::env::var("TFPARSER_UI_PANEL").is_ok_and(|p| !p.ends_with("-closed")),
         };
-        let mut task = Task::batch([n.open_profile(me, true), load_status()]);
+        let mut task = Task::batch([n.open_profile(me, true), load_status(me), crate::weaponicons::fetch([status::STEAM], Msg::Redraw)]);
         // Development only: open a settings section (TFPARSER_UI_SETTINGS=0…4).
         if let Some(i) = std::env::var("TFPARSER_UI_SETTINGS").ok().filter(|_| cfg!(debug_assertions)).and_then(|v| v.parse::<usize>().ok()) {
             let section = [
@@ -332,7 +344,7 @@ impl Nav {
                 None => (task, None),
                 Some(settings::Outcome::Close) => {
                     self.settings = None;
-                    (Task::batch([task, self.refresh_current(), load_status()]), None)
+                    (Task::batch([task, self.refresh_current(), load_status(self.me)]), None)
                 }
                 Some(settings::Outcome::ViewingAs(id)) => (task, Some(Outcome::ViewingAs(id))),
                 Some(settings::Outcome::Quit) => (task, Some(Outcome::Quit)),
@@ -346,7 +358,7 @@ impl Nav {
             // Settings covers the screens: Back closes it, and never moves what's under it unseen.
             Msg::Back if self.settings.is_some() => {
                 self.settings = None;
-                Task::batch([self.refresh_current(), load_status()])
+                Task::batch([self.refresh_current(), load_status(self.me)])
             }
             Msg::Forward if self.settings.is_some() => Task::none(),
             Msg::Back => self.travel(true),
@@ -370,13 +382,63 @@ impl Nav {
             Msg::Settings(_) => Task::none(),
             Msg::Status(r) => {
                 if let Ok(s) = r {
+                    #[cfg(debug_assertions)]
+                    let s = status::shown((crate::settings::shown_update(s.0), s.1));
                     self.status = Some(s);
                 }
                 Task::none()
             }
+            Msg::StatusPanel(m) => {
+                use status::Msg as S;
+                self.status_open = match m {
+                    S::Toggle => !self.status_open,
+                    S::Close | S::Settings(_) | S::OpenMatch(_) => false,
+                    _ => true,
+                };
+                match m {
+                    S::Toggle | S::Close => Task::none(),
+                    S::Settings(section) => self.act(Msg::OpenSettings(section)),
+                    S::OpenMatch(id) => self.open_match(id, true),
+                    ask => Task::perform(
+                        async move {
+                            let mut system = client::system();
+                            let _ = match ask {
+                                S::CheckNow => system.check_for_matches(pb::CheckForMatchesRequest {}).await.map(|_| ()),
+                                S::ParseNow => system.bypass_game_pause(pb::BypassGamePauseRequest {}).await.map(|_| ()),
+                                S::Pause(hours) => {
+                                    let resume_at = hours.map(|h| prost_types::Timestamp { seconds: chrono::Utc::now().timestamp() + h * 3600, nanos: 0 });
+                                    system.pause_background_work(pb::PauseBackgroundWorkRequest { resume_at }).await.map(|_| ())
+                                }
+                                _ => system.resume_background_work(pb::ResumeBackgroundWorkRequest {}).await.map(|_| ()),
+                            };
+                        },
+                        |_| Msg::StatusAsked,
+                    ),
+                }
+            }
+            Msg::StatusAsked => load_status(self.me),
+            Msg::Update => {
+                let Some(u) = self.status.as_ref().and_then(|(s, _)| s.update.as_ref()) else { return Task::none() };
+                if !u.can_install {
+                    if u.page_url.starts_with("https://") {
+                        let _ = open::that_detached(&u.page_url);
+                    }
+                    return Task::none();
+                }
+                Task::perform(
+                    async {
+                        client::system().install_update(pb::InstallUpdateRequest {}).await?;
+                        Ok(())
+                    },
+                    Msg::UpdateStarted,
+                )
+            }
+            // It didn't start: the settings say what they know, and have the button too.
+            Msg::UpdateStarted(Err(_)) => self.act(Msg::OpenSettings(Section::About)),
+            Msg::UpdateStarted(Ok(())) => load_status(self.me),
             Msg::RefreshStatus => {
                 self.status_pending = false;
-                load_status()
+                load_status(self.me)
             }
             Msg::Resized => {
                 let Some(e) = self.current() else { return Task::none() };
@@ -469,10 +531,10 @@ impl Nav {
             Page::Profile(p) => p.view().map(move |m| Msg::Page(id, PageMsg::Profile(m))),
             Page::Match(v) => v.view().map(move |m| Msg::Page(id, PageMsg::Match(m))),
         };
-        container(column![self.top_bar(), page]).width(Length::Fill).height(Length::Fill).style(style::page).into()
+        container(column![container(responsive(|size| self.top_bar(size.width < NARROW))).height(BAR_H), page]).width(Length::Fill).height(Length::Fill).style(style::page).into()
     }
 
-    fn top_bar(&self) -> Element<'_, Msg> {
+    fn top_bar(&self, narrow: bool) -> Element<'_, Msg> {
         let logo = button(row![
             text("T").font(style::BARLOW).size(26).color(style::BRAND_RED),
             text("F").font(style::BARLOW).size(26).color(style::BRAND_ORANGE),
@@ -493,21 +555,26 @@ impl Nav {
             arrow(Icon::Left, self.back.last(), "Back", "Alt+Left", Msg::Back),
             arrow(Icon::Right, self.ahead.last(), "Forward", "Alt+Right", Msg::Forward),
         ];
-        let settings = button(text("Settings")).on_press(Msg::OpenSettings(Section::General)).padding(0).style(style::link);
+        let settings = button(icon(Icon::Gear, 20.0, style::SOFT)).on_press(Msg::OpenSettings(Section::General)).padding([4, 6]).style(style::link);
+        let settings = tooltip(settings, container(text("Settings").size(13)).padding([4, 8]).style(style::menu), tooltip::Position::Bottom);
         let search = text_input("Search players", &self.search).style(style::input)
             .on_input(Msg::Search)
             .on_submit(Msg::SubmitSearch)
             .padding([6, 10])
-            .width(260);
+            .width(if narrow { 160 } else { 260 });
         let results = self.found.as_ref().filter(|_| self.found_open).map(|f| search_results(f));
         let search = crate::dropdown::dropdown(search, results, Msg::ShowFound(false)).on_press(Msg::ShowFound(true));
+        // The status gives way in a narrow window, never the buttons after it.
+        let status = container(self.status_view()).width(Length::Fill).align_x(Alignment::End).clip(true);
         container(
-            row![logo, nav, self.breadcrumbs(), space::horizontal().width(Length::Fill), self.status_view(), search, settings]
+            row![logo, nav, self.breadcrumbs(), status, self.update_view(narrow), search, settings]
                 .spacing(14)
                 .align_y(Alignment::Center),
         )
         .padding([8, 24])
         .width(Length::Fill)
+        .height(Length::Fill)
+        .align_y(Alignment::Center)
         .style(|_| container::Style::default().background(style::SURFACE))
         .into()
     }
@@ -539,50 +606,39 @@ impl Nav {
         r.into()
     }
 
-    /// The status indicator: the one thing worth knowing now; clicking it opens the
-    /// settings section where it's handled.
+    /// A new version, beside the status whatever that says: its button, then how far it is.
+    fn update_view(&self, narrow: bool) -> Element<'_, Msg> {
+        use pb::update_status::State;
+        let none = || space::horizontal().width(0).into();
+        let Some(u) = self.status.as_ref().and_then(|(s, _)| s.update.as_ref()) else { return none() };
+        let tip = |line: Element<'static, Msg>, t: String| -> Element<'_, Msg> {
+            tooltip(line, container(text(t).size(13)).padding([8, 10]).max_width(420).style(style::menu), tooltip::Position::Bottom).into()
+        };
+        if u.state() != State::Available {
+            let Some(doing) = activity::update(Some(u)) else { return none() };
+            let line = button(text(doing).size(14).color(style::T_GOLD)).on_press(Msg::OpenSettings(Section::About)).padding(0).style(style::link);
+            return tip(line.into(), "TopFrag Stats closes and opens again by itself.".into());
+        }
+        let offline = self.status.as_ref().and_then(|(s, _)| s.steam.as_ref()).is_some_and(|c| c.state() == pb::steam_connection::State::OfflineMode);
+        if offline || !u.can_install && u.page_url.is_empty() {
+            return none();
+        }
+        let about = if !u.error.is_empty() {
+            u.error.clone()
+        } else if u.can_install {
+            "TopFrag Stats closes for a moment and opens again. Your stats and settings are kept.".into()
+        } else {
+            "Opens the download page: this copy wasn't installed with the installer.".into()
+        };
+        let notes = if u.notes.is_empty() { String::new() } else { format!("\n\nWhat's new\n{}", u.notes.replace("- ", "•  ")) };
+        let label = if narrow { "Update app".into() } else if u.error.is_empty() { format!("New app version {} · Update", u.version) } else { "Try the app update again".into() };
+        tip(button(text(label).size(14)).on_press(Msg::Update).padding([5, 12]).style(style::primary).into(), format!("{about}{notes}"))
+    }
+
+    /// The status indicator and its panel (status.rs).
     fn status_view(&self) -> Element<'_, Msg> {
         let Some((s, lib)) = &self.status else { return space::horizontal().width(0).into() };
-        use pb::steam_connection::State as Steam;
-        let steam = s.steam.as_ref().map(|c| c.state()).unwrap_or(Steam::Unspecified);
-        let pause = s.game.as_ref().map(|g| g.parse_pause()).unwrap_or(pb::ParsePause::Unspecified);
-        let (label, color, section) = if s.background_paused {
-            let until = s
-                .paused_until
-                .as_ref()
-                .and_then(|t| chrono::DateTime::<chrono::Utc>::from_timestamp(t.seconds, 0))
-                .map(|t| format!(" until {}", t.with_timezone(&chrono::Local).format("%H:%M")))
-                .unwrap_or_default();
-            (format!("Paused{until}"), style::T_GOLD, Section::General)
-        } else if pause == pb::ParsePause::LiveMatch {
-            ("Paused during your match".into(), style::MUTED, Section::Demos)
-        } else if steam == Steam::ApiKeyInvalid {
-            ("Steam API key invalid".into(), style::LOSS_RED, Section::Steam)
-        } else if steam == Steam::LoginExpired {
-            ("Steam login expired".into(), style::LOSS_RED, Section::Steam)
-        } else if let Some(activity) = activity::downloads(s.downloads.as_ref()) {
-            (activity, style::SOFT, Section::Steam)
-        } else if lib.queued > 0 {
-            (format!("Parsing {} demos…", lib.queued), style::SOFT, Section::Demos)
-        } else if let Some(reading) = activity::history(s.steam_history.as_ref()) {
-            // After the shorter ones: it takes half an hour.
-            (reading, style::SOFT, Section::Steam)
-        } else if let Some(update) = activity::update(s.update.as_ref()) {
-            (update, style::T_GOLD, Section::About)
-        } else if steam == Steam::OfflineMode {
-            ("Offline mode".into(), style::MUTED, Section::General)
-        } else if steam == Steam::Unreachable {
-            ("Steam unreachable".into(), style::T_GOLD, Section::Steam)
-        } else {
-            ("Up to date".into(), style::MUTED, Section::General)
-        };
-        // Development only: show this label instead, to check how a long one fits (TFPARSER_UI_STATUS).
-        let label = std::env::var("TFPARSER_UI_STATUS").ok().filter(|_| cfg!(debug_assertions)).unwrap_or(label);
-        let line = button(text(label).size(14).color(color)).on_press(Msg::OpenSettings(section)).padding(0).style(style::link);
-        match activity::last_checked(s.downloads.as_ref()) {
-            Some(when) => tooltip(line, container(text(when).size(13)).padding([4, 8]).style(style::menu), tooltip::Position::Bottom).into(),
-            None => line.into(),
-        }
+        status::view(s, lib, self.status_open).map(Msg::StatusPanel)
     }
 }
 
@@ -607,11 +663,11 @@ fn search_results(found: &[pb::PlayerSummary]) -> Element<'_, Msg> {
     container(column(items).spacing(2)).padding(6).width(420).into()
 }
 
-fn load_status() -> Task<Msg> {
+fn load_status(me: u64) -> Task<Msg> {
     Task::perform(
-        async {
+        async move {
             let s = client::system().get_status(pb::GetStatusRequest {}).await?.into_inner();
-            let l = client::library().get_library_status(pb::GetLibraryStatusRequest {}).await?.into_inner();
+            let l = client::library().get_library_status(pb::GetLibraryStatusRequest { perspective_steam_id: me }).await?.into_inner();
             Ok((s, l))
         },
         Msg::Status,

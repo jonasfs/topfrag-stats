@@ -68,7 +68,7 @@ func (x DemoFile_Kind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use DemoFile_Kind.Descriptor instead.
 func (DemoFile_Kind) EnumDescriptor() ([]byte, []int) {
-	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{17, 0}
+	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{18, 0}
 }
 
 type DemoFolder struct {
@@ -538,9 +538,11 @@ func (*RemoveDemoFolderResponse) Descriptor() ([]byte, []int) {
 }
 
 type GetLibraryStatusRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Whose side the latest matches' scores are from.
+	PerspectiveSteamId uint64 `protobuf:"fixed64,1,opt,name=perspective_steam_id,json=perspectiveSteamId,proto3" json:"perspective_steam_id,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *GetLibraryStatusRequest) Reset() {
@@ -573,6 +575,13 @@ func (*GetLibraryStatusRequest) Descriptor() ([]byte, []int) {
 	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{10}
 }
 
+func (x *GetLibraryStatusRequest) GetPerspectiveSteamId() uint64 {
+	if x != nil {
+		return x.PerspectiveSteamId
+	}
+	return 0
+}
+
 type GetLibraryStatusResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Matches       int32                  `protobuf:"varint,1,opt,name=matches,proto3" json:"matches,omitempty"`
@@ -582,7 +591,12 @@ type GetLibraryStatusResponse struct {
 	SourceMissing int32                  `protobuf:"varint,5,opt,name=source_missing,json=sourceMissing,proto3" json:"source_missing,omitempty"`
 	Queued        int32                  `protobuf:"varint,6,opt,name=queued,proto3" json:"queued,omitempty"`
 	// Size of all demo files in all watched folders.
-	TotalBytes    int64 `protobuf:"varint,7,opt,name=total_bytes,json=totalBytes,proto3" json:"total_bytes,omitempty"`
+	TotalBytes int64 `protobuf:"varint,7,opt,name=total_bytes,json=totalBytes,proto3" json:"total_bytes,omitempty"`
+	// The parsing under way: demos done, of how many. The total grows as more come in.
+	ParseDone  int32 `protobuf:"varint,8,opt,name=parse_done,json=parseDone,proto3" json:"parse_done,omitempty"`
+	ParseTotal int32 `protobuf:"varint,9,opt,name=parse_total,json=parseTotal,proto3" json:"parse_total,omitempty"`
+	// The last matches downloaded and parsed, newest first.
+	Latest        []*LatestMatch `protobuf:"bytes,10,rep,name=latest,proto3" json:"latest,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -666,6 +680,103 @@ func (x *GetLibraryStatusResponse) GetTotalBytes() int64 {
 	return 0
 }
 
+func (x *GetLibraryStatusResponse) GetParseDone() int32 {
+	if x != nil {
+		return x.ParseDone
+	}
+	return 0
+}
+
+func (x *GetLibraryStatusResponse) GetParseTotal() int32 {
+	if x != nil {
+		return x.ParseTotal
+	}
+	return 0
+}
+
+func (x *GetLibraryStatusResponse) GetLatest() []*LatestMatch {
+	if x != nil {
+		return x.Latest
+	}
+	return nil
+}
+
+type LatestMatch struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MatchId       string                 `protobuf:"bytes,1,opt,name=match_id,json=matchId,proto3" json:"match_id,omitempty"`
+	Map           string                 `protobuf:"bytes,2,opt,name=map,proto3" json:"map,omitempty"`
+	OwnScore      int32                  `protobuf:"varint,3,opt,name=own_score,json=ownScore,proto3" json:"own_score,omitempty"`
+	EnemyScore    int32                  `protobuf:"varint,4,opt,name=enemy_score,json=enemyScore,proto3" json:"enemy_score,omitempty"`
+	DownloadedAt  *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=downloaded_at,json=downloadedAt,proto3" json:"downloaded_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LatestMatch) Reset() {
+	*x = LatestMatch{}
+	mi := &file_tfparser_v1_library_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LatestMatch) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LatestMatch) ProtoMessage() {}
+
+func (x *LatestMatch) ProtoReflect() protoreflect.Message {
+	mi := &file_tfparser_v1_library_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LatestMatch.ProtoReflect.Descriptor instead.
+func (*LatestMatch) Descriptor() ([]byte, []int) {
+	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *LatestMatch) GetMatchId() string {
+	if x != nil {
+		return x.MatchId
+	}
+	return ""
+}
+
+func (x *LatestMatch) GetMap() string {
+	if x != nil {
+		return x.Map
+	}
+	return ""
+}
+
+func (x *LatestMatch) GetOwnScore() int32 {
+	if x != nil {
+		return x.OwnScore
+	}
+	return 0
+}
+
+func (x *LatestMatch) GetEnemyScore() int32 {
+	if x != nil {
+		return x.EnemyScore
+	}
+	return 0
+}
+
+func (x *LatestMatch) GetDownloadedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DownloadedAt
+	}
+	return nil
+}
+
 type ReparseMatchesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Target:
@@ -683,7 +794,7 @@ type ReparseMatchesRequest struct {
 
 func (x *ReparseMatchesRequest) Reset() {
 	*x = ReparseMatchesRequest{}
-	mi := &file_tfparser_v1_library_proto_msgTypes[12]
+	mi := &file_tfparser_v1_library_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -695,7 +806,7 @@ func (x *ReparseMatchesRequest) String() string {
 func (*ReparseMatchesRequest) ProtoMessage() {}
 
 func (x *ReparseMatchesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_library_proto_msgTypes[12]
+	mi := &file_tfparser_v1_library_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -708,7 +819,7 @@ func (x *ReparseMatchesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReparseMatchesRequest.ProtoReflect.Descriptor instead.
 func (*ReparseMatchesRequest) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{12}
+	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ReparseMatchesRequest) GetTarget() isReparseMatchesRequest_Target {
@@ -799,7 +910,7 @@ type MatchIds struct {
 
 func (x *MatchIds) Reset() {
 	*x = MatchIds{}
-	mi := &file_tfparser_v1_library_proto_msgTypes[13]
+	mi := &file_tfparser_v1_library_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -811,7 +922,7 @@ func (x *MatchIds) String() string {
 func (*MatchIds) ProtoMessage() {}
 
 func (x *MatchIds) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_library_proto_msgTypes[13]
+	mi := &file_tfparser_v1_library_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -824,7 +935,7 @@ func (x *MatchIds) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchIds.ProtoReflect.Descriptor instead.
 func (*MatchIds) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{13}
+	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *MatchIds) GetIds() []string {
@@ -845,7 +956,7 @@ type ReparseMatchesResponse struct {
 
 func (x *ReparseMatchesResponse) Reset() {
 	*x = ReparseMatchesResponse{}
-	mi := &file_tfparser_v1_library_proto_msgTypes[14]
+	mi := &file_tfparser_v1_library_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -857,7 +968,7 @@ func (x *ReparseMatchesResponse) String() string {
 func (*ReparseMatchesResponse) ProtoMessage() {}
 
 func (x *ReparseMatchesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_library_proto_msgTypes[14]
+	mi := &file_tfparser_v1_library_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -870,7 +981,7 @@ func (x *ReparseMatchesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReparseMatchesResponse.ProtoReflect.Descriptor instead.
 func (*ReparseMatchesResponse) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{14}
+	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ReparseMatchesResponse) GetJobId() string {
@@ -896,7 +1007,7 @@ type ListMatchFilesRequest struct {
 
 func (x *ListMatchFilesRequest) Reset() {
 	*x = ListMatchFilesRequest{}
-	mi := &file_tfparser_v1_library_proto_msgTypes[15]
+	mi := &file_tfparser_v1_library_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -908,7 +1019,7 @@ func (x *ListMatchFilesRequest) String() string {
 func (*ListMatchFilesRequest) ProtoMessage() {}
 
 func (x *ListMatchFilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_library_proto_msgTypes[15]
+	mi := &file_tfparser_v1_library_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -921,7 +1032,7 @@ func (x *ListMatchFilesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMatchFilesRequest.ProtoReflect.Descriptor instead.
 func (*ListMatchFilesRequest) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{15}
+	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ListMatchFilesRequest) GetMatchId() string {
@@ -940,7 +1051,7 @@ type ListMatchFilesResponse struct {
 
 func (x *ListMatchFilesResponse) Reset() {
 	*x = ListMatchFilesResponse{}
-	mi := &file_tfparser_v1_library_proto_msgTypes[16]
+	mi := &file_tfparser_v1_library_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -952,7 +1063,7 @@ func (x *ListMatchFilesResponse) String() string {
 func (*ListMatchFilesResponse) ProtoMessage() {}
 
 func (x *ListMatchFilesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_library_proto_msgTypes[16]
+	mi := &file_tfparser_v1_library_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -965,7 +1076,7 @@ func (x *ListMatchFilesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMatchFilesResponse.ProtoReflect.Descriptor instead.
 func (*ListMatchFilesResponse) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{16}
+	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ListMatchFilesResponse) GetFiles() []*DemoFile {
@@ -993,7 +1104,7 @@ type DemoFile struct {
 
 func (x *DemoFile) Reset() {
 	*x = DemoFile{}
-	mi := &file_tfparser_v1_library_proto_msgTypes[17]
+	mi := &file_tfparser_v1_library_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1005,7 +1116,7 @@ func (x *DemoFile) String() string {
 func (*DemoFile) ProtoMessage() {}
 
 func (x *DemoFile) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_library_proto_msgTypes[17]
+	mi := &file_tfparser_v1_library_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1018,7 +1129,7 @@ func (x *DemoFile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DemoFile.ProtoReflect.Descriptor instead.
 func (*DemoFile) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{17}
+	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *DemoFile) GetId() string {
@@ -1094,7 +1205,7 @@ type SetPrimaryFileRequest struct {
 
 func (x *SetPrimaryFileRequest) Reset() {
 	*x = SetPrimaryFileRequest{}
-	mi := &file_tfparser_v1_library_proto_msgTypes[18]
+	mi := &file_tfparser_v1_library_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1106,7 +1217,7 @@ func (x *SetPrimaryFileRequest) String() string {
 func (*SetPrimaryFileRequest) ProtoMessage() {}
 
 func (x *SetPrimaryFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_library_proto_msgTypes[18]
+	mi := &file_tfparser_v1_library_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1119,7 +1230,7 @@ func (x *SetPrimaryFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetPrimaryFileRequest.ProtoReflect.Descriptor instead.
 func (*SetPrimaryFileRequest) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{18}
+	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SetPrimaryFileRequest) GetMatchId() string {
@@ -1144,7 +1255,7 @@ type SetPrimaryFileResponse struct {
 
 func (x *SetPrimaryFileResponse) Reset() {
 	*x = SetPrimaryFileResponse{}
-	mi := &file_tfparser_v1_library_proto_msgTypes[19]
+	mi := &file_tfparser_v1_library_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1156,7 +1267,7 @@ func (x *SetPrimaryFileResponse) String() string {
 func (*SetPrimaryFileResponse) ProtoMessage() {}
 
 func (x *SetPrimaryFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_library_proto_msgTypes[19]
+	mi := &file_tfparser_v1_library_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1169,7 +1280,7 @@ func (x *SetPrimaryFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetPrimaryFileResponse.ProtoReflect.Descriptor instead.
 func (*SetPrimaryFileResponse) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{19}
+	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{20}
 }
 
 type UnlinkFileRequest struct {
@@ -1182,7 +1293,7 @@ type UnlinkFileRequest struct {
 
 func (x *UnlinkFileRequest) Reset() {
 	*x = UnlinkFileRequest{}
-	mi := &file_tfparser_v1_library_proto_msgTypes[20]
+	mi := &file_tfparser_v1_library_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1194,7 +1305,7 @@ func (x *UnlinkFileRequest) String() string {
 func (*UnlinkFileRequest) ProtoMessage() {}
 
 func (x *UnlinkFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_library_proto_msgTypes[20]
+	mi := &file_tfparser_v1_library_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1207,7 +1318,7 @@ func (x *UnlinkFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnlinkFileRequest.ProtoReflect.Descriptor instead.
 func (*UnlinkFileRequest) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{20}
+	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *UnlinkFileRequest) GetMatchId() string {
@@ -1234,7 +1345,7 @@ type UnlinkFileResponse struct {
 
 func (x *UnlinkFileResponse) Reset() {
 	*x = UnlinkFileResponse{}
-	mi := &file_tfparser_v1_library_proto_msgTypes[21]
+	mi := &file_tfparser_v1_library_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1246,7 +1357,7 @@ func (x *UnlinkFileResponse) String() string {
 func (*UnlinkFileResponse) ProtoMessage() {}
 
 func (x *UnlinkFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_library_proto_msgTypes[21]
+	mi := &file_tfparser_v1_library_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1259,7 +1370,7 @@ func (x *UnlinkFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnlinkFileResponse.ProtoReflect.Descriptor instead.
 func (*UnlinkFileResponse) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{21}
+	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *UnlinkFileResponse) GetNewMatchId() string {
@@ -1281,7 +1392,7 @@ type MergeMatchesRequest struct {
 
 func (x *MergeMatchesRequest) Reset() {
 	*x = MergeMatchesRequest{}
-	mi := &file_tfparser_v1_library_proto_msgTypes[22]
+	mi := &file_tfparser_v1_library_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1293,7 +1404,7 @@ func (x *MergeMatchesRequest) String() string {
 func (*MergeMatchesRequest) ProtoMessage() {}
 
 func (x *MergeMatchesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_library_proto_msgTypes[22]
+	mi := &file_tfparser_v1_library_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1306,7 +1417,7 @@ func (x *MergeMatchesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MergeMatchesRequest.ProtoReflect.Descriptor instead.
 func (*MergeMatchesRequest) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{22}
+	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *MergeMatchesRequest) GetMatchId() string {
@@ -1333,7 +1444,7 @@ type MergeMatchesResponse struct {
 
 func (x *MergeMatchesResponse) Reset() {
 	*x = MergeMatchesResponse{}
-	mi := &file_tfparser_v1_library_proto_msgTypes[23]
+	mi := &file_tfparser_v1_library_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1345,7 +1456,7 @@ func (x *MergeMatchesResponse) String() string {
 func (*MergeMatchesResponse) ProtoMessage() {}
 
 func (x *MergeMatchesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tfparser_v1_library_proto_msgTypes[23]
+	mi := &file_tfparser_v1_library_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1358,7 +1469,7 @@ func (x *MergeMatchesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MergeMatchesResponse.ProtoReflect.Descriptor instead.
 func (*MergeMatchesResponse) Descriptor() ([]byte, []int) {
-	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{23}
+	return file_tfparser_v1_library_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *MergeMatchesResponse) GetPrimaryFileId() string {
@@ -1400,8 +1511,9 @@ const file_tfparser_v1_library_proto_rawDesc = "" +
 	"\x06folder\x18\x01 \x01(\v2\x17.tfparser.v1.DemoFolderR\x06folder\"-\n" +
 	"\x17RemoveDemoFolderRequest\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\"\x1a\n" +
-	"\x18RemoveDemoFolderResponse\"\x19\n" +
-	"\x17GetLibraryStatusRequest\"\xe7\x01\n" +
+	"\x18RemoveDemoFolderResponse\"K\n" +
+	"\x17GetLibraryStatusRequest\x120\n" +
+	"\x14perspective_steam_id\x18\x01 \x01(\x06R\x12perspectiveSteamId\"\xd9\x02\n" +
 	"\x18GetLibraryStatusResponse\x12\x18\n" +
 	"\amatches\x18\x01 \x01(\x05R\amatches\x12\x1d\n" +
 	"\n" +
@@ -1411,7 +1523,20 @@ const file_tfparser_v1_library_proto_rawDesc = "" +
 	"\x0esource_missing\x18\x05 \x01(\x05R\rsourceMissing\x12\x16\n" +
 	"\x06queued\x18\x06 \x01(\x05R\x06queued\x12\x1f\n" +
 	"\vtotal_bytes\x18\a \x01(\x03R\n" +
-	"totalBytes\"\x83\x02\n" +
+	"totalBytes\x12\x1d\n" +
+	"\n" +
+	"parse_done\x18\b \x01(\x05R\tparseDone\x12\x1f\n" +
+	"\vparse_total\x18\t \x01(\x05R\n" +
+	"parseTotal\x120\n" +
+	"\x06latest\x18\n" +
+	" \x03(\v2\x18.tfparser.v1.LatestMatchR\x06latest\"\xb9\x01\n" +
+	"\vLatestMatch\x12\x19\n" +
+	"\bmatch_id\x18\x01 \x01(\tR\amatchId\x12\x10\n" +
+	"\x03map\x18\x02 \x01(\tR\x03map\x12\x1b\n" +
+	"\town_score\x18\x03 \x01(\x05R\bownScore\x12\x1f\n" +
+	"\venemy_score\x18\x04 \x01(\x05R\n" +
+	"enemyScore\x12?\n" +
+	"\rdownloaded_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\fdownloadedAt\"\x83\x02\n" +
 	"\x15ReparseMatchesRequest\x124\n" +
 	"\tmatch_ids\x18\x01 \x01(\v2\x15.tfparser.v1.MatchIdsH\x00R\bmatchIds\x12\x1f\n" +
 	"\n" +
@@ -1486,7 +1611,7 @@ func file_tfparser_v1_library_proto_rawDescGZIP() []byte {
 }
 
 var file_tfparser_v1_library_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_tfparser_v1_library_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_tfparser_v1_library_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_tfparser_v1_library_proto_goTypes = []any{
 	(DemoFile_Kind)(0),                 // 0: tfparser.v1.DemoFile.Kind
 	(*DemoFolder)(nil),                 // 1: tfparser.v1.DemoFolder
@@ -1501,55 +1626,58 @@ var file_tfparser_v1_library_proto_goTypes = []any{
 	(*RemoveDemoFolderResponse)(nil),   // 10: tfparser.v1.RemoveDemoFolderResponse
 	(*GetLibraryStatusRequest)(nil),    // 11: tfparser.v1.GetLibraryStatusRequest
 	(*GetLibraryStatusResponse)(nil),   // 12: tfparser.v1.GetLibraryStatusResponse
-	(*ReparseMatchesRequest)(nil),      // 13: tfparser.v1.ReparseMatchesRequest
-	(*MatchIds)(nil),                   // 14: tfparser.v1.MatchIds
-	(*ReparseMatchesResponse)(nil),     // 15: tfparser.v1.ReparseMatchesResponse
-	(*ListMatchFilesRequest)(nil),      // 16: tfparser.v1.ListMatchFilesRequest
-	(*ListMatchFilesResponse)(nil),     // 17: tfparser.v1.ListMatchFilesResponse
-	(*DemoFile)(nil),                   // 18: tfparser.v1.DemoFile
-	(*SetPrimaryFileRequest)(nil),      // 19: tfparser.v1.SetPrimaryFileRequest
-	(*SetPrimaryFileResponse)(nil),     // 20: tfparser.v1.SetPrimaryFileResponse
-	(*UnlinkFileRequest)(nil),          // 21: tfparser.v1.UnlinkFileRequest
-	(*UnlinkFileResponse)(nil),         // 22: tfparser.v1.UnlinkFileResponse
-	(*MergeMatchesRequest)(nil),        // 23: tfparser.v1.MergeMatchesRequest
-	(*MergeMatchesResponse)(nil),       // 24: tfparser.v1.MergeMatchesResponse
-	(*MatchFilter)(nil),                // 25: tfparser.v1.MatchFilter
+	(*LatestMatch)(nil),                // 13: tfparser.v1.LatestMatch
+	(*ReparseMatchesRequest)(nil),      // 14: tfparser.v1.ReparseMatchesRequest
+	(*MatchIds)(nil),                   // 15: tfparser.v1.MatchIds
+	(*ReparseMatchesResponse)(nil),     // 16: tfparser.v1.ReparseMatchesResponse
+	(*ListMatchFilesRequest)(nil),      // 17: tfparser.v1.ListMatchFilesRequest
+	(*ListMatchFilesResponse)(nil),     // 18: tfparser.v1.ListMatchFilesResponse
+	(*DemoFile)(nil),                   // 19: tfparser.v1.DemoFile
+	(*SetPrimaryFileRequest)(nil),      // 20: tfparser.v1.SetPrimaryFileRequest
+	(*SetPrimaryFileResponse)(nil),     // 21: tfparser.v1.SetPrimaryFileResponse
+	(*UnlinkFileRequest)(nil),          // 22: tfparser.v1.UnlinkFileRequest
+	(*UnlinkFileResponse)(nil),         // 23: tfparser.v1.UnlinkFileResponse
+	(*MergeMatchesRequest)(nil),        // 24: tfparser.v1.MergeMatchesRequest
+	(*MergeMatchesResponse)(nil),       // 25: tfparser.v1.MergeMatchesResponse
 	(*timestamppb.Timestamp)(nil),      // 26: google.protobuf.Timestamp
+	(*MatchFilter)(nil),                // 27: tfparser.v1.MatchFilter
 }
 var file_tfparser_v1_library_proto_depIdxs = []int32{
 	1,  // 0: tfparser.v1.ListDemoFoldersResponse.folders:type_name -> tfparser.v1.DemoFolder
 	6,  // 1: tfparser.v1.SuggestDemoFoldersResponse.folders:type_name -> tfparser.v1.SuggestedFolder
 	1,  // 2: tfparser.v1.AddDemoFolderResponse.folder:type_name -> tfparser.v1.DemoFolder
-	14, // 3: tfparser.v1.ReparseMatchesRequest.match_ids:type_name -> tfparser.v1.MatchIds
-	25, // 4: tfparser.v1.ReparseMatchesRequest.filter:type_name -> tfparser.v1.MatchFilter
-	18, // 5: tfparser.v1.ListMatchFilesResponse.files:type_name -> tfparser.v1.DemoFile
-	0,  // 6: tfparser.v1.DemoFile.kind:type_name -> tfparser.v1.DemoFile.Kind
-	26, // 7: tfparser.v1.DemoFile.found_at:type_name -> google.protobuf.Timestamp
-	2,  // 8: tfparser.v1.LibraryService.ListDemoFolders:input_type -> tfparser.v1.ListDemoFoldersRequest
-	4,  // 9: tfparser.v1.LibraryService.SuggestDemoFolders:input_type -> tfparser.v1.SuggestDemoFoldersRequest
-	7,  // 10: tfparser.v1.LibraryService.AddDemoFolder:input_type -> tfparser.v1.AddDemoFolderRequest
-	9,  // 11: tfparser.v1.LibraryService.RemoveDemoFolder:input_type -> tfparser.v1.RemoveDemoFolderRequest
-	11, // 12: tfparser.v1.LibraryService.GetLibraryStatus:input_type -> tfparser.v1.GetLibraryStatusRequest
-	13, // 13: tfparser.v1.LibraryService.ReparseMatches:input_type -> tfparser.v1.ReparseMatchesRequest
-	16, // 14: tfparser.v1.LibraryService.ListMatchFiles:input_type -> tfparser.v1.ListMatchFilesRequest
-	19, // 15: tfparser.v1.LibraryService.SetPrimaryFile:input_type -> tfparser.v1.SetPrimaryFileRequest
-	21, // 16: tfparser.v1.LibraryService.UnlinkFile:input_type -> tfparser.v1.UnlinkFileRequest
-	23, // 17: tfparser.v1.LibraryService.MergeMatches:input_type -> tfparser.v1.MergeMatchesRequest
-	3,  // 18: tfparser.v1.LibraryService.ListDemoFolders:output_type -> tfparser.v1.ListDemoFoldersResponse
-	5,  // 19: tfparser.v1.LibraryService.SuggestDemoFolders:output_type -> tfparser.v1.SuggestDemoFoldersResponse
-	8,  // 20: tfparser.v1.LibraryService.AddDemoFolder:output_type -> tfparser.v1.AddDemoFolderResponse
-	10, // 21: tfparser.v1.LibraryService.RemoveDemoFolder:output_type -> tfparser.v1.RemoveDemoFolderResponse
-	12, // 22: tfparser.v1.LibraryService.GetLibraryStatus:output_type -> tfparser.v1.GetLibraryStatusResponse
-	15, // 23: tfparser.v1.LibraryService.ReparseMatches:output_type -> tfparser.v1.ReparseMatchesResponse
-	17, // 24: tfparser.v1.LibraryService.ListMatchFiles:output_type -> tfparser.v1.ListMatchFilesResponse
-	20, // 25: tfparser.v1.LibraryService.SetPrimaryFile:output_type -> tfparser.v1.SetPrimaryFileResponse
-	22, // 26: tfparser.v1.LibraryService.UnlinkFile:output_type -> tfparser.v1.UnlinkFileResponse
-	24, // 27: tfparser.v1.LibraryService.MergeMatches:output_type -> tfparser.v1.MergeMatchesResponse
-	18, // [18:28] is the sub-list for method output_type
-	8,  // [8:18] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	13, // 3: tfparser.v1.GetLibraryStatusResponse.latest:type_name -> tfparser.v1.LatestMatch
+	26, // 4: tfparser.v1.LatestMatch.downloaded_at:type_name -> google.protobuf.Timestamp
+	15, // 5: tfparser.v1.ReparseMatchesRequest.match_ids:type_name -> tfparser.v1.MatchIds
+	27, // 6: tfparser.v1.ReparseMatchesRequest.filter:type_name -> tfparser.v1.MatchFilter
+	19, // 7: tfparser.v1.ListMatchFilesResponse.files:type_name -> tfparser.v1.DemoFile
+	0,  // 8: tfparser.v1.DemoFile.kind:type_name -> tfparser.v1.DemoFile.Kind
+	26, // 9: tfparser.v1.DemoFile.found_at:type_name -> google.protobuf.Timestamp
+	2,  // 10: tfparser.v1.LibraryService.ListDemoFolders:input_type -> tfparser.v1.ListDemoFoldersRequest
+	4,  // 11: tfparser.v1.LibraryService.SuggestDemoFolders:input_type -> tfparser.v1.SuggestDemoFoldersRequest
+	7,  // 12: tfparser.v1.LibraryService.AddDemoFolder:input_type -> tfparser.v1.AddDemoFolderRequest
+	9,  // 13: tfparser.v1.LibraryService.RemoveDemoFolder:input_type -> tfparser.v1.RemoveDemoFolderRequest
+	11, // 14: tfparser.v1.LibraryService.GetLibraryStatus:input_type -> tfparser.v1.GetLibraryStatusRequest
+	14, // 15: tfparser.v1.LibraryService.ReparseMatches:input_type -> tfparser.v1.ReparseMatchesRequest
+	17, // 16: tfparser.v1.LibraryService.ListMatchFiles:input_type -> tfparser.v1.ListMatchFilesRequest
+	20, // 17: tfparser.v1.LibraryService.SetPrimaryFile:input_type -> tfparser.v1.SetPrimaryFileRequest
+	22, // 18: tfparser.v1.LibraryService.UnlinkFile:input_type -> tfparser.v1.UnlinkFileRequest
+	24, // 19: tfparser.v1.LibraryService.MergeMatches:input_type -> tfparser.v1.MergeMatchesRequest
+	3,  // 20: tfparser.v1.LibraryService.ListDemoFolders:output_type -> tfparser.v1.ListDemoFoldersResponse
+	5,  // 21: tfparser.v1.LibraryService.SuggestDemoFolders:output_type -> tfparser.v1.SuggestDemoFoldersResponse
+	8,  // 22: tfparser.v1.LibraryService.AddDemoFolder:output_type -> tfparser.v1.AddDemoFolderResponse
+	10, // 23: tfparser.v1.LibraryService.RemoveDemoFolder:output_type -> tfparser.v1.RemoveDemoFolderResponse
+	12, // 24: tfparser.v1.LibraryService.GetLibraryStatus:output_type -> tfparser.v1.GetLibraryStatusResponse
+	16, // 25: tfparser.v1.LibraryService.ReparseMatches:output_type -> tfparser.v1.ReparseMatchesResponse
+	18, // 26: tfparser.v1.LibraryService.ListMatchFiles:output_type -> tfparser.v1.ListMatchFilesResponse
+	21, // 27: tfparser.v1.LibraryService.SetPrimaryFile:output_type -> tfparser.v1.SetPrimaryFileResponse
+	23, // 28: tfparser.v1.LibraryService.UnlinkFile:output_type -> tfparser.v1.UnlinkFileResponse
+	25, // 29: tfparser.v1.LibraryService.MergeMatches:output_type -> tfparser.v1.MergeMatchesResponse
+	20, // [20:30] is the sub-list for method output_type
+	10, // [10:20] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_tfparser_v1_library_proto_init() }
@@ -1558,7 +1686,7 @@ func file_tfparser_v1_library_proto_init() {
 		return
 	}
 	file_tfparser_v1_common_proto_init()
-	file_tfparser_v1_library_proto_msgTypes[12].OneofWrappers = []any{
+	file_tfparser_v1_library_proto_msgTypes[13].OneofWrappers = []any{
 		(*ReparseMatchesRequest_MatchIds)(nil),
 		(*ReparseMatchesRequest_AllFailed)(nil),
 		(*ReparseMatchesRequest_AllOutdated)(nil),
@@ -1570,7 +1698,7 @@ func file_tfparser_v1_library_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tfparser_v1_library_proto_rawDesc), len(file_tfparser_v1_library_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   24,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

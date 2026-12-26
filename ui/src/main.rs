@@ -35,6 +35,7 @@ mod settings;
 mod rpc;
 mod service;
 mod single;
+mod status;
 mod style;
 mod target;
 mod weaponicons;

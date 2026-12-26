@@ -231,3 +231,36 @@ func (s *Store) ParseOrder(ctx context.Context) ([]time.Time, error) {
 	}
 	return out, rows.Err()
 }
+
+// LatestDownload is a match whose demo was downloaded, with the score from the player's side.
+type LatestDownload struct {
+	MatchID, AtMs        int64
+	Map                  string
+	OwnScore, EnemyScore int32
+}
+
+// LatestDownloads lists the last n matches downloaded and parsed, newest first. For a match the
+// player isn't in, the score is the first team's.
+func (s *Store) LatestDownloads(ctx context.Context, player int64, n int) ([]LatestDownload, error) {
+	rows, err := s.read.QueryContext(ctx, `
+		SELECT d.match_id, w.at, COALESCE(d.map, ''), own.score, enemy.score
+		FROM downloads w JOIN demos d ON d.id = w.demo_id
+		LEFT JOIN demo_players p ON p.demo_id = d.id AND p.steam_id = ?
+		JOIN demo_teams own ON own.demo_id = d.id AND own.team = COALESCE(p.team, 0)
+		JOIN demo_teams enemy ON enemy.demo_id = d.id AND enemy.team = 1 - own.team
+		WHERE w.state = 1 AND d.status = ? AND d.match_id IS NOT NULL
+		ORDER BY w.at DESC LIMIT ?`, player, DemoParsed, n)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []LatestDownload
+	for rows.Next() {
+		var m LatestDownload
+		if err := rows.Scan(&m.MatchID, &m.AtMs, &m.Map, &m.OwnScore, &m.EnemyScore); err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}

@@ -385,6 +385,8 @@ func (im *Importer) progress(finishedOne bool) {
 type Status struct {
 	Queued  int // waiting or being parsed
 	Waiting int // the file couldn't be read
+	// The queue's demos done since it was last empty.
+	Done int
 	// Held back by the pause for CS: new demos and reparses in the queue that may not start.
 	HeldNew, HeldReparses int
 }
@@ -392,7 +394,7 @@ type Status struct {
 func (im *Importer) Status() Status {
 	im.mu.Lock()
 	defer im.mu.Unlock()
-	st := Status{Queued: len(im.held), Waiting: len(im.waiting)}
+	st := Status{Queued: len(im.held), Waiting: len(im.waiting), Done: im.done}
 	for _, it := range im.queue {
 		switch {
 		case it.Outdated && !im.allowReparse:

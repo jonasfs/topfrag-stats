@@ -171,14 +171,18 @@ func (s *matchService) GetRoundMovement(ctx context.Context, req *connect.Reques
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	for _, sh := range shots {
-		fs := &tfparserv1.FirstShot{TimeInRound: durationpb.New(time.Duration(sh.TimeMs) * time.Millisecond), Weapon: sh.Weapon,
-			MaxSpeed: float32(sh.MaxSpeed), OnGround: sh.OnGround, Crouched: sh.Crouched, Scoped: sh.Scoped, EnemyInView: sh.EnemyInView}
-		if sh.Speed.Valid {
-			v := float32(sh.Speed.Float64)
-			fs.Speed = &v
-		}
 		p := player(sh.SteamID)
-		p.Shots = append(p.Shots, fs)
+		p.Shots = append(p.Shots, firstShot(sh))
 	}
 	return connect.NewResponse(res), nil
+}
+
+func firstShot(sh store.Shot) *tfparserv1.FirstShot {
+	fs := &tfparserv1.FirstShot{TimeInRound: durationpb.New(time.Duration(sh.TimeMs) * time.Millisecond), Weapon: sh.Weapon,
+		MaxSpeed: float32(sh.MaxSpeed), OnGround: sh.OnGround, Crouched: sh.Crouched, Scoped: sh.Scoped, EnemyInView: sh.EnemyInView}
+	if sh.Speed.Valid {
+		v := float32(sh.Speed.Float64)
+		fs.Speed = &v
+	}
+	return fs
 }

@@ -397,6 +397,59 @@ message GetRoundResponse {
   RoundSummary summary = 1;
   repeated KillEvent kills = 2;
   repeated RoundPlayer players = 3;
+  // What happened, in order: the kills again with how they came about, and what isn't a kill.
+  repeated RoundEvent events = 4;
+}
+
+message RoundEvent {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_KILL = 1;
+    // Damage that didn't kill: a spray's or a fire's hits on one player together.
+    KIND_DAMAGE = 2;
+    // A flashbang that blinded somebody for a second or more.
+    KIND_FLASH = 3;
+    KIND_BOMB_PLANTED = 4;
+    KIND_BOMB_DEFUSED = 5;
+    KIND_BOMB_EXPLODED = 6;
+  }
+  message Blinded {
+    fixed64 steam_id = 1;
+    google.protobuf.Duration duration = 2;
+    // The thrower's teammate, or the thrower.
+    bool teammate = 3;
+  }
+  // The flash a player was blind from, or had been until a second before.
+  message Blind {
+    fixed64 thrower_steam_id = 1;
+    // How long before the event it hit them, and how long it blinded them.
+    google.protobuf.Duration before = 2;
+    google.protobuf.Duration duration = 3;
+  }
+  Kind kind = 1;
+  google.protobuf.Duration time_in_round = 2;
+  // Who did it, and to whom; 0 for a bot, the world or nobody.
+  fixed64 steam_id = 3;
+  fixed64 target_steam_id = 4;
+  string weapon = 5;
+  // A kill's index in GetRoundResponse.kills.
+  int32 kill = 6;
+  // A kill's or damage's hits, by the player with this weapon; 0 when not known.
+  int32 hits = 7;
+  int32 damage = 8;
+  int32 health_before = 9;
+  int32 health_after = 10;
+  // Each hit's group, as the game numbers them: 1 head, 2 chest, 3 stomach, 4-7 arms and legs, 8
+  // neck, 0 none.
+  repeated int32 hit_groups = 11;
+  // The target was the player's teammate.
+  bool teammate = 12;
+  // The gun's opening shot: a spray's first bullet, or a tap. Unset when not known.
+  FirstShot opening = 13;
+  Blind target_blind = 14;
+  Blind player_blind = 15;
+  repeated Blinded blinded = 16;
+  string bomb_site = 17;
 }
 
 message GetRoundMovementRequest {

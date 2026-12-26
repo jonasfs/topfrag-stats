@@ -71,7 +71,10 @@ message RemoveDemoFolderRequest {
 
 message RemoveDemoFolderResponse {}
 
-message GetLibraryStatusRequest {}
+message GetLibraryStatusRequest {
+  // Whose side the latest matches' scores are from.
+  fixed64 perspective_steam_id = 1;
+}
 
 message GetLibraryStatusResponse {
   int32 matches = 1;
@@ -82,6 +85,19 @@ message GetLibraryStatusResponse {
   int32 queued = 6;
   // Size of all demo files in all watched folders.
   int64 total_bytes = 7;
+  // The parsing under way: demos done, of how many. The total grows as more come in.
+  int32 parse_done = 8;
+  int32 parse_total = 9;
+  // The last matches downloaded and parsed, newest first.
+  repeated LatestMatch latest = 10;
+}
+
+message LatestMatch {
+  string match_id = 1;
+  string map = 2;
+  int32 own_score = 3;
+  int32 enemy_score = 4;
+  google.protobuf.Timestamp downloaded_at = 5;
 }
 
 message ReparseMatchesRequest {
