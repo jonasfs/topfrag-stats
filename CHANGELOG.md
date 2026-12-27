@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.7
+
+- Banned tab: the dates now choose when players were banned, not when you played with them. "This year" shows everyone banned this year, whenever you met them. The count of banned players follows.
+
 ## 0.9.6
 
 - Game bans show as soon as they're noticed, like VAC bans. They used to wait 30 days, because we thought Steam reported competitive cooldowns as game bans. It doesn't.

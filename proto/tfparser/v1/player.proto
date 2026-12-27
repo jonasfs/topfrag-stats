@@ -367,9 +367,10 @@ message SetTeammateHiddenResponse {}
 message GetBannedPlayersRequest {
   // The profile's player: left out of the list (their own ban doesn't count).
   fixed64 steam_id = 1;
-  // Period, maps, sources and modes select the demos looked at, from every demo in the library.
+  // Maps, sources and modes select the demos looked at, from every demo in the library.
   // Filters defined from the player's side (played with, played against, solo queue, recent form)
   // keep to the player's own matches. Matches without their demo have no roster and are left out.
+  // Its period is when the player was banned, not when the demos were played.
   MatchFilter filter = 2;
 }
 

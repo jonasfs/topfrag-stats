@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"math"
 	"time"
 )
 
@@ -24,7 +25,8 @@ type BannedPlayer struct {
 // leaving out f.Perspective (the profile's player). The demos come from the whole library: the
 // perspective is dropped unless a filter is defined from the player's side (played with or against,
 // solo queue, recent form), which keeps to their own matches. Matches without their demo have no
-// roster, so a filter for those finds nobody.
+// roster, so a filter for those finds nobody. f.From and f.To are when the player was banned, not
+// when the demos were played: the demos can be from any time before the ban.
 func (s *Store) BannedPlayers(ctx context.Context, f MatchFilter) ([]BannedPlayer, error) {
 	return s.bannedPlayers(ctx, f, `SELECT steam_id, banned_since AS banned_at, vac_banned AS vac, 0 AS unbanned_at
 		FROM players WHERE banned_since IS NOT NULL`)
@@ -53,14 +55,22 @@ func (s *Store) bannedPlayers(ctx context.Context, f MatchFilter, bans string) (
 		f.Perspective = 0
 	}
 	f.WithBanned = false
+	start, end := int64(math.MinInt64), int64(math.MaxInt64)
+	if !f.From.IsZero() {
+		start = f.From.UnixMilli()
+	}
+	if !f.To.IsZero() {
+		end = f.To.UnixMilli()
+	}
+	f.From, f.To = time.Time{}, time.Time{}
 	from, where, args := f.query()
 	rows, err := s.read.QueryContext(ctx, `SELECT b.steam_id, COALESCE(pb.steam_name, pb.name), pb.avatar_url,
 			x.banned_at, x.vac, x.unbanned_at, COUNT(DISTINCT m.id), MAX(m.played_at), MIN(m.id)
 		FROM `+from+` JOIN demo_players b ON b.demo_id = d.id JOIN players pb ON pb.steam_id = b.steam_id
 			JOIN (`+bans+`) x ON x.steam_id = b.steam_id
-		WHERE `+where+` AND x.banned_at > m.played_at AND b.steam_id != ?
+		WHERE `+where+` AND x.banned_at > m.played_at AND x.banned_at >= ? AND x.banned_at < ? AND b.steam_id != ?
 		GROUP BY b.steam_id
-		ORDER BY x.unbanned_at DESC, x.banned_at DESC, b.steam_id`, append(args, owner)...)
+		ORDER BY x.unbanned_at DESC, x.banned_at DESC, b.steam_id`, append(args, start, end, owner)...)
 	if err != nil {
 		return nil, err
 	}

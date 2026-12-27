@@ -1409,9 +1409,9 @@ impl Profile {
         let on = self.ban_lifted;
         let toggle = button(text("Show unbanned").size(14)).on_press(Msg::ShowUnbanned(!on)).padding([6, 12]).style(style::toggle(on));
         let tip = match self.unbanned.len() {
-            0 => "Nobody banned after these demos has been unbanned since.".to_string(),
-            1 => "1 player banned after these demos has been unbanned since.".to_string(),
-            n => format!("{n} players banned after these demos have been unbanned since."),
+            0 => "Nobody banned in this period has been unbanned since.".to_string(),
+            1 => "1 player banned in this period has been unbanned since.".to_string(),
+            n => format!("{n} players banned in this period have been unbanned since."),
         };
         Some(iced::widget::tooltip(toggle, container(text(tip).size(13)).padding(8).style(style::menu), iced::widget::tooltip::Position::Bottom).into())
     }
@@ -1432,7 +1432,7 @@ impl Profile {
             .on_press(Msg::Tab(Tab::Banned))
             .padding([6, 10])
             .style(style::toggle(on));
-        let tip = "Players banned after a demo they're in, for this period and these filters. Click to list them.";
+        let tip = "Players banned in this period, after a demo they're in. Click to list them.";
         Some(
             iced::widget::tooltip(stat, container(text(tip).size(13)).padding(8).style(style::menu), iced::widget::tooltip::Position::Bottom)
                 .into(),
@@ -1871,7 +1871,7 @@ impl Profile {
         let status = self.ban_sync.as_ref().map(ban_sync_line);
         let mut sorted: Vec<&pb::BannedPlayer> = list.iter().chain(self.unbanned.iter().filter(|_| self.ban_lifted)).collect();
         if sorted.is_empty() {
-            let empty = container(text("Nobody in these demos was banned after them.").color(style::MUTED)).padding(12);
+            let empty = container(text("Nobody banned for this period and these filters.").color(style::MUTED)).padding(12);
             return column![empty].push(status).spacing(6).into();
         }
         let secs = |t: &Option<prost_types::Timestamp>| t.as_ref().map_or(0, |t| t.seconds);

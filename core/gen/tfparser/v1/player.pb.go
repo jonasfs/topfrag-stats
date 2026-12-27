@@ -2442,9 +2442,10 @@ type GetBannedPlayersRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The profile's player: left out of the list (their own ban doesn't count).
 	SteamId uint64 `protobuf:"fixed64,1,opt,name=steam_id,json=steamId,proto3" json:"steam_id,omitempty"`
-	// Period, maps, sources and modes select the demos looked at, from every demo in the library.
+	// Maps, sources and modes select the demos looked at, from every demo in the library.
 	// Filters defined from the player's side (played with, played against, solo queue, recent form)
 	// keep to the player's own matches. Matches without their demo have no roster and are left out.
+	// Its period is when the player was banned, not when the demos were played.
 	Filter        *MatchFilter `protobuf:"bytes,2,opt,name=filter,proto3" json:"filter,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

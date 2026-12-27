@@ -85,10 +85,11 @@ func TestBannedPlayers(t *testing.T) {
 		"bob vac=true n=2 last=5 only=false; carol vac=false n=1 last=1 only=true; "; got != want {
 		t.Errorf("against carol:\n got %s\nwant %s", got, want)
 	}
-	// A period: from day 4, carol's only demo is out.
-	if got, want := list(MatchFilter{Perspective: alice, From: day(4)}),
-		"dave vac=true n=1 last=7 only=true; bob vac=true n=1 last=5 only=true; "; got != want {
-		t.Errorf("from day 4:\n got %s\nwant %s", got, want)
+	// A period is when they were banned, whenever the demos are from: carol was on day 3, bob on
+	// day 6 (with a demo from day 1 too).
+	if got, want := list(MatchFilter{Perspective: alice, From: day(4), To: day(10)}),
+		"bob vac=true n=2 last=5 only=false; "; got != want {
+		t.Errorf("banned on days 4 to 9:\n got %s\nwant %s", got, want)
 	}
 	if got := list(MatchFilter{Perspective: alice, Demos: DemosExpired}); got != "" {
 		t.Errorf("expired demos: %s", got)
